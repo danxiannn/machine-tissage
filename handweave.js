@@ -8,13 +8,13 @@ function readHW() {
   const P = { nW: Math.round(v('hwNW')), nH: Math.round(v('hwNH')), draft: $('hwDraft').value,
     var: v('hwVar'), gap: v('hwGap'), wob: v('hwWob'), tilt: v('hwTilt'), margin: v('hwMargin'),
     rag: v('hwRag'), tone: v('hwTone'), shadow: v('hwShadow'), soft: v('hwSoft'), grain: v('hwGrain'),
-    paper: $('hwPaper').value, seed: Math.round(v('hwSeed')) || 1,
+    paper: $('hwPaper').value, edge: v('hwEdge'), paperClear: $('hwPaperClear').checked, seed: Math.round(v('hwSeed')) || 1,
     cAlgo: $('hwCAlgo').value, cThr: v('hwCThr'), cInv: $('hwCInv').checked,
     hsP: v('hsP'), hsAmt: v('hsAmt'), hsSwap: v('hsSwap'), hsSeed: Math.round(v('hsSeed')) || 1, follow: $('hwFollow').checked,
     slit: document.querySelector('input[name=slit]:checked').value, slitW: v('hwSlitW'), slitDir: $('hwSlitDir').value,
     outside: $('outside').value,
     fill: $('hwFill').value, palK: Math.round(v('hwPalK')), palText: $('hwPalText').value,
-    gTilt: v('hwGTilt'), gWave: v('hwGWave'), gWaveLen: Math.max(50, v('hwGWaveLen')), ragV: $('hwRagV').value, ragH: $('hwRagH').value, gapIrr: v('hwGapIrr'), randStyle: $('hwRandStyle').value, join: $('hwJoin').checked,
+    ragV: $('hwRagV').value, ragH: $('hwRagH').value, join: $('hwJoin').checked,
     extV: { side: $('hwExtVSide').value, len: v('hwExtVLen') / 100 * (+$('H').value), rand: v('hwExtVRand') },   // 延伸长度 = 主体高度的 %
     extH: { side: $('hwExtHSide').value, len: v('hwExtHLen') / 100 * (+$('W').value), rand: v('hwExtHRand') },   // 延伸长度 = 主体宽度的 %
     rect: handRect(),
@@ -24,42 +24,21 @@ function readHW() {
 }
 
 // 生成一组条：vertical = true 为竖条（沿 y 方向），否则为横条（沿 x 方向）
-// 随机有两种风格（randStyle）：
-//   loose（默认，和最早的版本一样）：每根条各走各的，条与条之间有缝但相邻的条可能互相碰到、穿过；
-//   cut：晃动的是边缘线，相邻的条共用边缘线，永远不会穿过（见下面）。
-// 歪斜 / 弯曲分两层：
-//   整体（gTilt、gWave）：所有条一起转、一起弯，彼此保持平行；
-//   手剪感（wob、tilt、gapIrr）：晃动的是“条与条之间的边缘线”，相邻的两根条共用这条线，所以永远不会互相穿过，
-//   只是宽度会有一点楔形变化（像手剪的纸条）；再加上“缝隙不均”，让缝时宽时窄。
+// 和最早的版本一样：每根条各走各的（自己的弯曲和歪斜），所以相邻的条偶尔会互相碰到、穿过——这是接受的“手工感”。
 function makeStrips(n, vertical, seed, P, W, H, pulls) {
-  const R = mulberry32(seed), RS = mulberry32(P.hsSeed * 977 + (vertical ? 1 : 2)), RE = mulberry32(seed + 555), RB = mulberry32(seed + 777);
+  const R = mulberry32(seed), RS = mulberry32(P.hsSeed * 977 + (vertical ? 1 : 2)), RE = mulberry32(seed + 555);
   const R0 = P.rect, m = R0.m;                      // 编织区域（在实际画布里的位置）
   const u0 = vertical ? R0.x0 : R0.y0, u1 = vertical ? R0.x1 : R0.y1;      // 横跨方向的范围
   const v0 = vertical ? R0.y0 : R0.x0, v1 = vertical ? R0.y1 : R0.x1;      // 沿条方向的编织范围
   const ws = Array.from({ length: n }, () => 1 + (R() - 0.5) * 2 * P.var);
   const sum = ws.reduce((a, b) => a + b, 0), avail = Math.max(1, (u1 - u0) - P.gap * (n - 1));
-  const K = 32, vm = (v0 + v1) / 2;
-  const gTilt = Math.tan(P.gTilt * Math.PI / 180) * (vertical ? -1 : 1);     // 整块布旋转：竖条和横条朝同一个转动方向歪
-  // 各根条的名义宽度和位置
-  const wid = [], left0 = [];
+  const K = 14, vm = (v0 + v1) / 2;
   let u = u0;
-  for (let i = 0; i < n; i++) { const w = avail * ws[i] / sum; wid.push(w); left0.push(u); u += w + P.gap; }
-  // 每条“边缘线”（n + 1 条，包括最外面两条）各自的晃动参数
-  const edges = [];
-  for (let j = 0; j <= n; j++) {
-    const wl = j > 0 ? wid[j - 1] : Infinity, wr = j < n ? wid[j] : Infinity, mw = Math.min(wl, wr, 1e9);
-    edges.push({ lam: 250 + RB() * 300, ph: RB() * T, tilt: Math.tan((RB() - 0.5) * 2 * P.tilt * Math.PI / 180), wob: P.wob * (0.4 + RB() * 0.6),
-                 lamG: 200 + RB() * 300, phG: RB() * T, ampG: 0.3 + RB() * 0.7, mw,
-                 cm: 0.3 * mw, gMax: Math.min(P.gapIrr, 0.2 * mw) });
-  }
-  const off = (j, v) => {                                          // 第 j 条边缘线在 v 处的横向偏移（用 tanh 平滑地限制幅度，不会出现生硬的折角）
-    const e = edges[j], raw = e.wob * Math.sin(T * v / e.lam + e.ph) + e.tilt * (v - vm);
-    return e.cm * Math.tanh(raw / Math.max(1e-6, e.cm));
-  };
-  const gapIrr = (j, v) => (j <= 0 || j >= n) ? 0 : edges[j].gMax * edges[j].ampG * (0.5 + 0.5 * Math.sin(T * v / edges[j].lamG + edges[j].phG));
   const S = [];
   for (let i = 0; i < n; i++) {
-    const w = wid[i], pull = pulls[i] || 0, pitch = avail / n;      // 被抽拉出去 / 缩回的距离
+    const w = avail * ws[i] / sum, left0 = u;
+    u += w + P.gap;
+    const pull = pulls[i] || 0, pitch = avail / n;      // 被抽拉出去 / 缩回的距离
     // 条头参差：可以选哪一端（默认两端）
     const rr1 = R(), rr2 = R();
     const E = vertical ? P.extV : P.extH, rs = vertical ? P.ragV : P.ragH, side = rs === 'ext' ? E.side : rs;
@@ -70,21 +49,13 @@ function makeStrips(n, vertical, seed, P, W, H, pulls) {
     const x1 = (E.side === 'start' || E.side === 'both') ? E.len * (1 - E.rand * e1) : 0;
     const x2 = (E.side === 'end' || E.side === 'both') ? E.len * (1 - E.rand * e2) : 0;
     const vs = v0 - t1 - x1, ve = v1 + t2 + x2;
-    // 旧的做法（loose）用到的随机数；顺序和最早的版本一样
     const lam = 250 + R() * 300, ph = R() * T;
-    const ownTilt = Math.tan((R() - 0.5) * 2 * P.tilt * Math.PI / 180), ownWob = P.wob * (0.4 + R() * 0.6);
-    const loose = P.randStyle !== 'cut';
+    const tilt = Math.tan((R() - 0.5) * 2 * P.tilt * Math.PI / 180), wob = P.wob * (0.4 + R() * 0.6);
     const left = [], right = [];
     for (let k = 0; k <= K; k++) {
       const v = vs + (ve - vs) * k / K;
-      const common = gTilt * (v - vm) + P.gWave * Math.sin(T * v / P.gWaveLen);                // 整体：所有条一样
-      if (loose) {                                                                              // 每根条各走各的
-        const d = ownWob * Math.sin(T * v / lam + ph) + ownTilt * (v - vm) + common;
-        left.push([left0[i] + d, v + pull]); right.push([left0[i] + w + d, v + pull]);
-      } else {                                                                                  // 共用边缘线
-        left.push([left0[i] + off(i, v) + gapIrr(i, v) / 2 + common, v + pull]);
-        right.push([left0[i] + w + off(i + 1, v) - gapIrr(i + 1, v) / 2 + common, v + pull]);
-      }
+      const d = wob * Math.sin(T * v / lam + ph) + tilt * (v - vm);
+      left.push([left0 + d, v + pull]); right.push([left0 + w + d, v + pull]);
     }
     // 内容打乱：沿着条滑动一段，或者换成旁边某根条的图像
     const r1 = RS(), r2 = RS(), r3 = RS(), r4 = RS();
@@ -136,22 +107,36 @@ function sampleC(P, W, H) {
 function edgePts(st) { const n = st.pts.length / 2; return { a: st.pts.slice(0, n), b: st.pts.slice(n).reverse() }; }
 // 两根相邻的条之间的缝所在的区域（两边各多盖进条里 1.2px，把切边线也盖住）
 // 把从 first 到 last 的一排相邻的条当成一整条：前一根的前沿 + 后一根的后沿
-function mergeStrips(first, last) {
+// 同时把这一排条和旁边那根条（prev / next）之间的空隙也算进去：条各自会漂移，它们之间可能空出一小段，横缝在那里会露出底纸
+function mergeStrips(first, last, prev, next) {
   const e1 = edgePts(first), e2 = edgePts(last);
-  return { pts: e1.a.concat(e2.b.slice().reverse()) };
+  const polys = [e1.a.concat(e2.b.slice().reverse())];
+  if (prev) polys.push(edgePts(prev).b.concat(e1.a.slice().reverse()));
+  if (next) polys.push(e2.b.concat(edgePts(next).a.slice().reverse()));
+  return { polys };
+}
+// 把几块多边形合成一个裁剪区域（统一方向，重叠的部分取并集）
+function clipPolys(c, polys) {
+  c.beginPath();
+  for (const p of polys) {
+    let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; }
+    const pp = a < 0 ? p.slice().reverse() : p;
+    pp.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
+  }
+  c.clip();
 }
 function bridgePoly(br) {
   const e1 = edgePts(br.S1), e2 = edgePts(br.S2), vert = br.vertical;
   const sh = (pts, du) => pts.map(p => vert ? [p[0] + du, p[1]] : [p[0], p[1] + du]);
   const avg = pts => pts.reduce((s, p) => s + (vert ? p[0] : p[1]), 0) / pts.length;
   br.umid = (avg(e1.b) + avg(e2.a)) / 2;                        // 缝的中线：上半用前一根的内容，下半用后一根的
-  return sh(e1.b, -1.2).concat(sh(e2.a, 1.2).reverse());
+  return sh(e1.b, -2.2).concat(sh(e2.a, 2.2).reverse());
 }
 function fillBridgeMask(c, br) {                                  // 在蒙版里把连接处涂上（限制在被压住的那根条的宽度内）
   const kk = c._k || 1;
   c.save();
   c.setTransform(kk, 0, 0, kk, 0, 0);
-  c.beginPath(); br.clip.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
+  clipPolys(c, br.clip.polys);
   c.beginPath(); br.poly.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath();
   c.fillStyle = '#000'; c.fill();
   c.restore();
@@ -162,11 +147,12 @@ function drawBridge(c, br, src) {                                  // 在图层�
     const S = half === 0 ? br.S1 : br.S2, big = 1e6;
     c.save();
     c.setTransform(k, 0, 0, k, 0, 0);
-    c.beginPath(); br.clip.pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
+    clipPolys(c, br.clip.polys);
     c.beginPath(); br.poly.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y)); c.closePath(); c.clip();
     c.beginPath();
-    if (br.vertical) c.rect(half === 0 ? -big : br.umid, -big, half === 0 ? br.umid + big : big, 2 * big);
-    else c.rect(-big, half === 0 ? -big : br.umid, 2 * big, half === 0 ? br.umid + big : big);
+    const o1 = half === 0 ? 0.6 : -0.6;                           // 两半在中线处互相多盖 0.6px，避免中间出现抗锯齿的细线
+    if (br.vertical) c.rect(half === 0 ? -big : br.umid - 0.6, -big, half === 0 ? br.umid + o1 + big : big, 2 * big);
+    else c.rect(-big, half === 0 ? -big : br.umid - 0.6, 2 * big, half === 0 ? br.umid + o1 + big : big);
     c.clip();
     if (S.fill) { c.fillStyle = S.fill; c.fillRect(-big, -big, 2 * big, 2 * big); }
     else { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(src, S.off[0] * k, S.off[1] * k); }
@@ -228,7 +214,7 @@ function composeHand(s) {
           const wt = ii => !topArr[j * P.nW + ii] && !topArr[(j + 1) * P.nW + ii];
           if (!wt(i)) { i++; continue; }
           let i1 = i; while (i1 + 1 < P.nW && wt(i1 + 1)) i1++;
-          bridges.push({ kind: 'w', S1: weft[j], S2: weft[j + 1], clip: mergeStrips(warp[i], warp[i1]), vertical: false });
+          bridges.push({ kind: 'w', S1: weft[j], S2: weft[j + 1], clip: mergeStrips(warp[i], warp[i1], warp[i - 1], warp[i1 + 1]), vertical: false });
           i = i1 + 1;
         }
       }
@@ -239,7 +225,7 @@ function composeHand(s) {
           const vt = jj => topArr[jj * P.nW + i] && topArr[jj * P.nW + i + 1];
           if (!vt(j)) { j++; continue; }
           let j1 = j; while (j1 + 1 < P.nH && vt(j1 + 1)) j1++;
-          bridges.push({ kind: 'v', S1: warp[i], S2: warp[i + 1], clip: mergeStrips(weft[j], weft[j1]), vertical: true });
+          bridges.push({ kind: 'v', S1: warp[i], S2: warp[i + 1], clip: mergeStrips(weft[j], weft[j1], weft[j - 1], weft[j1 + 1]), vertical: true });
           j = j1 + 1;
         }
       }
@@ -291,14 +277,14 @@ function composeHand(s) {
       if (st.tone) { c.fillStyle = st.tone > 0 ? `rgba(255,255,255,${st.tone})` : `rgba(0,0,0,${-st.tone})`; c.fillRect(0, 0, w, h); }
       c.restore();
       base(c); polyPath(c, st.pts);
-      c.lineWidth = P.style === 'flat' ? 1 : 1.2; c.strokeStyle = 'rgba(0,0,0,0.25)'; c.stroke();     // 很细的切边线
+      if (P.edge > 0) { c.lineWidth = P.style === 'flat' ? 1 : 1.2; c.strokeStyle = `rgba(0,0,0,${P.edge})`; c.stroke(); }     // 很细的切边线（可以调到 0）
     }
     return L;
   };
 
   // ---- 底纸 / 背景底图 ----
   const bgc = newCanvas(), bg = bgc.getContext('2d');
-  bg.fillStyle = P.paper; bg.fillRect(0, 0, w, h);
+  if (!P.paperClear) { bg.fillStyle = P.paper; bg.fillRect(0, 0, w, h); }
   paintSource(bg, 'D', W, H, k);                                 // 有背景底图就盖在底纸上（条与条的缝隙会透出它）
   const out = newCanvas(), o = out.getContext('2d');
   o.drawImage(bgc, 0, 0);
@@ -351,8 +337,12 @@ function composeHand(s) {
       id.data.set([v, v, v, 255], i * 4);
     }
     nx.putImageData(id, 0, 0);
-    o.save(); o.globalCompositeOperation = 'multiply'; o.scale(k, k);
-    o.fillStyle = o.createPattern(nc, 'repeat'); o.fillRect(0, 0, W, H); o.restore();
+    const gt = newCanvas(), gx = gt.getContext('2d');             // 颗粒先画在副本上，再按原来的透明度裁切，透明的地方不会出现灰点
+    gx.drawImage(out, 0, 0);
+    gx.save(); gx.globalCompositeOperation = 'multiply'; gx.scale(k, k);
+    gx.fillStyle = gx.createPattern(nc, 'repeat'); gx.fillRect(0, 0, W, H); gx.restore();
+    gx.globalCompositeOperation = 'destination-in'; gx.drawImage(out, 0, 0);
+    o.save(); o.globalCompositeOperation = 'copy'; o.drawImage(gt, 0, 0); o.restore();
   }
 
   // ---- 蒙版区域：只有区域里是编织，区域之外是一张完整的图（可以保留细切缝）----
@@ -439,7 +429,6 @@ function syncHW() {
   $('hwStripBox').hidden = weave;
   $('hwCBox').hidden = !(weave && $('hwDraft').value === 'imageC');
   $('hwRealBox').hidden = $('hwStyle').value !== 'real';       // 投影、颗粒、明暗差异只有“拟真”风格才用得上
-  $('hwGapIrrRow').hidden = $('hwRandStyle').value !== 'cut';       // 缝隙不均只对“手剪”风格有效
   $('hwColorBox').hidden = $('hwFill').value === 'image';      // 纯色条的颜色设置
   $('hwPalRow').hidden = $('hwFill').value !== 'palette';
   $('hwPalWrap').hidden = $('hwFill').value !== 'custom';
@@ -447,7 +436,7 @@ function syncHW() {
 $('hwDraft').addEventListener('change', () => {                   // 长条棋盘本来就该是整块的长条
   if ($('hwDraft').value === 'patBars' && !$('hwJoin').checked) { $('hwJoin').checked = true; queueRender(); pushHistory('Join blocks'); }
 });
-['hwDraft', 'hwKind', 'hwStyle', 'hwFill', 'hwRandStyle'].forEach(id => $(id).addEventListener('change', () => { syncHW(); syncTile(); }));
+['hwDraft', 'hwKind', 'hwStyle', 'hwFill'].forEach(id => $(id).addEventListener('change', () => { syncHW(); syncTile(); }));
 function setMode(m) {
   MODE = m;
   const r = document.querySelector(`input[name=mode][value=${m}]`);

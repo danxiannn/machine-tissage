@@ -211,3 +211,63 @@ textarea { width: 100%; font: inherit; padding: 6px; border: 1px solid var(--lin
 .ltabs { display: flex; flex-direction: column; gap: 4px; width: 100%; margin: 0; }
 .ltabs label { flex: none; margin: 0; }
 .ltabs span { padding: 7px 0; font-size: 12px; font-weight: 600; }
+
+/* ---- 帧序列 / 时间线 ---- */
+.sqblk, .vidpanel { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); background: #fff; }
+.sqhead { display: flex; align-items: center; gap: 8px; }
+.sqhead .mini { margin-left: auto; }
+.sqinfo { color: #6b6a64; font-size: 12px; }
+.exprow { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.exprow button { margin-top: 6px; }
+#timeline { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: var(--panel); border-top: 1px solid var(--line); }
+#timeline[hidden] { display: none; }
+#timeline button { width: auto; margin: 0; padding: 4px 10px; }
+#timeline input[type=range] { flex: 1; margin: 0; }
+#tlLabel { min-width: 110px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---- 胶片条 ---- */
+#filmstrip { flex: none; background: var(--panel); border-top: 1px solid var(--line); padding: 8px 14px 10px; }
+#filmstrip[hidden] { display: none; }
+.fshead { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.fshead button { width: auto; margin: 0; padding: 3px 9px; font-size: 12px; }
+.fstabs { display: flex; gap: 0; margin-right: 6px; }
+.fstabs button { border-radius: 0; margin-left: -1px; min-width: 30px; }
+.fstabs button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.fshint { color: #6b6a64; font-size: 12px; margin-left: 6px; }
+#fsScroll { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 6px; position: relative; }
+.fthumb { position: relative; flex: none; height: 64px; border: 2px solid transparent; background: #ddd; cursor: grab; user-select: none; }
+.fthumb canvas { display: block; height: 100%; width: auto; pointer-events: none; }
+.fthumb:not(:has(canvas)) { width: 50px; }
+.fthumb .fnum { position: absolute; left: 2px; top: 2px; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; line-height: 1; padding: 2px 4px; pointer-events: none; }
+.fthumb.cur { border-color: var(--accent); }
+.fthumb.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
+.fthumb.dropL::before, .fthumb.dropR::after { content: ''; position: absolute; top: -2px; bottom: -2px; width: 4px; background: var(--accent); }
+.fthumb.dropL::before { left: -5px; }
+.fthumb.dropR::after { right: -5px; }
+
+/* ---- 关键帧 ---- */
+.kfb { flex: none; width: 20px; margin: 0 0 0 4px; padding: 0; border: none; background: none; color: #a8a69d; font-size: 14px; line-height: 1; cursor: pointer; }
+.kfb:hover { color: var(--ink); }
+.kfb.anim, .kfb.key { color: var(--accent); }
+input[type=number] + .kfb { vertical-align: middle; }
+.kfbox { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); background: #fff; }
+.tlsl { position: relative; flex: 1; }
+.tlsl input[type=range] { width: 100%; }
+#tlTicks { position: absolute; left: 0; right: 0; bottom: -4px; height: 8px; pointer-events: none; }
+.tltick { position: absolute; width: 8px; height: 8px; margin-left: -4px; padding: 0; border: none; background: var(--accent); transform: rotate(45deg) scale(.85); pointer-events: auto; cursor: pointer; }
+
+.warn { color: #b3261e; }
+.warn:empty { display: none; }
+
+/* ---- 工程文件 ---- */
+.projrow { margin-top: 6px; }
+.projrow button { flex: 1; }
+#projMsg { margin: 4px 0 0; min-height: 0; }
+#projMsg:empty { display: none; }
+#projBar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; margin-top: 8px; background: #fff7d6; border: 1px solid #e0c860; font-size: 12px; }
+#projBar span { flex: 1 1 100%; }
+#projBar button { margin: 0; width: auto; padding: 4px 12px; }
+#projBar[hidden] { display: none !important; }
+
+.fscount { font-size: 12px; font-weight: 600; margin-left: 6px; }
+#swapAB { width: 100%; margin: 4px 0 8px; }

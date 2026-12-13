@@ -73,6 +73,15 @@ document.querySelectorAll('aside input[type=range], #toolOpts input[type=range]'
   });
   r.addEventListener('input', () => { if (document.activeElement !== n) n.value = fmtNum(r.value); });
 });
+// 格子大小的上限 = 画布长边：拉到最大时只有中心一个格子盖住整张画布，画面只剩 A 或 B 一张图（用“反相”切换是哪一张）
+function setCellMax(W, H) {
+  const m = Math.max(200, Math.ceil(Math.max(+W || 0, +H || 0)));
+  const r = $('cell'); if (!r) return;
+  r.max = m;
+  const nb = numBoxes.find(x => x[0] === r); if (nb) nb[1].max = m;
+}
+['W', 'H'].forEach(id => { const e = $(id); if (e) ['input', 'change'].forEach(t => e.addEventListener(t, () => setCellMax($('W').value, $('H').value))); });
+setCellMax($('W').value, $('H').value);
 function syncNums() {                                              // 撤销 / 预设等“用程序改了滑条”的情况，数值框也要跟上
   for (const [r, n] of numBoxes) if (document.activeElement !== n && n.value !== fmtNum(r.value)) n.value = fmtNum(r.value);
 }

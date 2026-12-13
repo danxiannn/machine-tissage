@@ -21,7 +21,7 @@
     <div id="restoreBar" hidden>
       <span data-zh="发现上次的编辑，要恢复吗？">Found your last session. Restore it?</span>
       <button id="restoreYes" type="button" class="primary" data-zh="恢复">Restore</button>
-      <button id="restoreNo" type="button" data-zh="重新开始">Start fresh</button>
+      <button id="restoreNo" type="button" data-zh="不恢复">Start fresh</button>
     </div>
     <div class="tabs modes">
       <label><input type="radio" name="mode" value="grid" checked><span data-zh="格子蒙版">Grid mask</span></label>
@@ -33,8 +33,20 @@
       <select id="exp" title="Export scale"><option value="1">1x</option><option value="2">2x</option><option value="4">4x</option></select>
       <button id="save" type="button" class="primary" data-zh="下载 PNG">Download PNG</button>
     </div>
+    <div class="bar projrow">
+      <button id="projOpen" type="button" data-zh="打开工程…">Open project…</button>
+      <button id="projSave" type="button" title="Cmd/Ctrl + S" data-zh="保存工程">Save project</button>
+      <button id="projSaveAs" type="button" data-zh="另存为…">Save as…</button>
+    </div>
+    <label class="check small"><input id="projAuto" type="checkbox" checked> <span data-zh="有工程文件之后，改动自动保存到这个文件">Autosave changes to the project file once there is one</span></label>
+    <p class="small" id="projMsg"></p>
+    <div id="projBar" hidden>
+      <span id="projBarText"></span>
+      <button id="projChoose" type="button" class="primary" data-zh="选择素材文件夹…">Choose source folder…</button>
+      <button id="projSkip" type="button" data-zh="只恢复设置">Settings only</button>
+    </div>
     <details id="histBox">
-      <summary data-zh="历史记录（点击条目可跳转）">History (click an entry to jump)</summary>
+      <summary data-zh="历史记录">History</summary>
       <ol id="histList"></ol>
     </details>
   </div>
@@ -45,6 +57,7 @@
   <details class="grp" id="g-src" open>
     <summary data-zh="画布与来源">Canvas &amp; sources</summary>
     <div class="gb">
+      <button id="swapAB" type="button" data-zh="⇄ 互换AB">⇄ Swap A and B</button>
       <div class="row">
         <label><span data-zh="宽 (px)">Width (px)</span> <input id="W" type="number" value="1600" min="100" max="8000"></label>
         <label><span data-zh="高 (px)">Height (px)</span> <input id="H" type="number" value="1600" min="100" max="8000"></label>
@@ -58,10 +71,10 @@
           <option value="radial" data-zh="径向渐变">Radial gradient</option>
           <option value="none" data-zh="透明">Transparent</option>
         </select>
-        <div class="pickrow" id="pickA"><button type="button" class="pick" data-for="fileA" data-zh="选择文件">Choose file</button><span class="fname" id="nameA"></span></div>
+        <div class="pickrow" id="pickA"><button type="button" class="pick" data-for="fileA" data-zh="选择文件">Choose files</button><span class="fname" id="nameA"></span></div>
         <div class="pickrow" id="colA" hidden><input type="color" id="c1A" value="#d94a3d"><input type="color" id="c2A" value="#f2c14e"></div>
         <label id="angRowA" hidden><span data-zh="渐变角度">Gradient angle</span> <input id="angA" type="range" min="0" max="360" value="90"></label>
-        <input id="fileA" type="file" accept="image/*" hidden>
+        <input id="fileA" type="file" accept="image/*,video/*,.gif" multiple hidden>
       </div>
       <div class="file"><span data-zh="图像 B">Layer B</span>
         <select class="src" data-k="B">
@@ -72,14 +85,14 @@
           <option value="radial" data-zh="径向渐变">Radial gradient</option>
           <option value="none" data-zh="透明">Transparent</option>
         </select>
-        <div class="pickrow" id="pickB"><button type="button" class="pick" data-for="fileB" data-zh="选择文件">Choose file</button><span class="fname" id="nameB"></span></div>
+        <div class="pickrow" id="pickB"><button type="button" class="pick" data-for="fileB" data-zh="选择文件">Choose files</button><span class="fname" id="nameB"></span></div>
         <div class="pickrow" id="colB" hidden><input type="color" id="c1B" value="#2438c8"><input type="color" id="c2B" value="#9fd3ff"></div>
         <label id="angRowB" hidden><span data-zh="渐变角度">Gradient angle</span> <input id="angB" type="range" min="0" max="360" value="90"></label>
-        <input id="fileB" type="file" accept="image/*" hidden>
+        <input id="fileB" type="file" accept="image/*,video/*,.gif" multiple hidden>
       </div>
       <div class="file"><span data-zh="图像 C（图案来源）">Image C (pattern source)</span>
-        <div class="pickrow"><button type="button" class="pick" data-for="fileC" data-zh="选择文件">Choose file</button><span class="fname" id="nameC"></span></div>
-        <input id="fileC" type="file" accept="image/*" hidden>
+        <div class="pickrow"><button type="button" class="pick" data-for="fileC" data-zh="选择文件">Choose files</button><span class="fname" id="nameC"></span></div>
+        <input id="fileC" type="file" accept="image/*,video/*,.gif" multiple hidden>
       </div>
       <div class="file"><span data-zh="背景底图（可选，垫在所有东西下面）">Background (optional, sits under everything)</span>
         <select class="src" data-k="D">
@@ -97,6 +110,124 @@
     </div>
   </details>
 
+  <!-- ============ 帧序列 / 视频 / 时间线 ============ -->
+  <details class="grp" id="g-frames" open>
+    <summary data-zh="帧序列与时间线">Frames &amp; timeline</summary>
+    <div class="gb">
+      <p class="hint" data-zh="">Pick several images (sorted by file name), a GIF or a video with “Choose files” above to get a frame sequence. Every frame shows up in the filmstrip under the canvas, where you can select, drag to reorder, delete, duplicate or replace it. A, B and C can each have one; align them below.</p>
+      <div class="row">
+        <label><span data-zh="总帧数（输出）">Output frames</span> <input id="tlCount" type="number" min="1" max="2000" step="1" value="24"></label>
+        <label><span data-zh="输出帧率">Output fps</span> <input id="tlFps" type="number" min="1" max="120" step="1" value="12"></label>
+      </div>
+      <p class="small" id="tlDur"></p>
+      <div class="kfbox">
+        <b data-zh="参数关键帧">Parameter keyframes</b>
+        <p class="small" data-zh=""> ◆ = keyframe</p>
+        <label><span data-zh="过渡方式">Interpolation</span>
+          <select id="tlEase">
+            <option value="smooth" data-zh="平滑（先慢后快再慢）">Smooth (ease in-out)</option>
+            <option value="linear" data-zh="匀速">Linear</option>
+            <option value="in" data-zh="先慢后快">Ease in</option>
+            <option value="out" data-zh="先快后慢">Ease out</option>
+          </select>
+        </label>
+        <p class="small" id="kfInfo"></p>
+        <button type="button" id="kfClear" class="mini" data-zh="删除所有关键帧">Remove all keyframes</button>
+      </div>
+      <div class="vidpanel" id="vidPanel" hidden>
+        <div class="sqhead"><b id="vidTitle"></b></div>
+        <div class="row">
+          <label><span data-zh="从（秒）">From (s)</span> <input id="vidStart" type="number" min="0" step="0.1" value="0"></label>
+          <label><span data-zh="到（秒）">To (s)</span> <input id="vidEnd" type="number" min="0" step="0.1" value="1"></label>
+          <label><span data-zh="抽帧 fps">Extract fps</span> <input id="vidFps" type="number" min="0.5" max="60" step="0.5" value="12"></label>
+        </div>
+        <p class="small" id="vidInfo"></p>
+        <div class="row">
+          <button type="button" id="vidGo" class="primary" data-zh="抽取帧">Extract frames</button>
+          <button type="button" id="vidCancel" data-zh="取消">Cancel</button>
+        </div>
+      </div>
+      <div class="sqblk" id="sqA" hidden>
+        <div class="sqhead"><b>A</b> <span class="sqinfo" id="sqInfoA"></span> <button type="button" class="mini" id="sqClearA" data-zh="清除序列">Clear</button></div>
+        <div class="row">
+          <label><span data-zh="素材帧率">Source fps</span> <input id="sqFpsA" type="number" min="0.1" max="120" step="0.1" value="12"></label>
+          <label><span data-zh="延后开始（帧）">Delay (frames)</span> <input id="sqOffA" type="number" min="-2000" max="2000" step="1" value="0"></label>
+        </div>
+        <div class="row">
+          <label><span data-zh="从素材第几帧开始">Start at source frame</span> <input id="sqInA" type="number" min="1" step="1" value="1"></label>
+          <label><span data-zh="到第几帧结束（空 = 到最后）">End at frame (blank = last)</span> <input id="sqOutA" type="number" min="1" step="1" placeholder="last"></label>
+        </div>
+        <label><span data-zh="开始之前（延后的那几帧）">Before it starts (during the delay)</span>
+          <select id="sqPreA"><option value="hold" data-zh="显示第一帧">Show the first frame</option><option value="none" data-zh="什么都不显示">Show nothing</option></select>
+        </label>
+        <p class="small warn" id="sqWarnA"></p>
+        <label><span data-zh="素材播完之后">When the source runs out</span>
+          <select id="sqEndA">
+            <option value="loop" data-zh="循环">Loop</option>
+            <option value="pingpong" data-zh="来回播放">Ping-pong</option>
+            <option value="hold" data-zh="停在最后一帧">Hold the last frame</option>
+            <option value="stretch" data-zh="拉伸到总帧数">Stretch to the total frames</option>
+          </select>
+        </label>
+      </div>
+      <div class="sqblk" id="sqB" hidden>
+        <div class="sqhead"><b>B</b> <span class="sqinfo" id="sqInfoB"></span> <button type="button" class="mini" id="sqClearB" data-zh="清除序列">Clear</button></div>
+        <div class="row">
+          <label><span data-zh="素材帧率">Source fps</span> <input id="sqFpsB" type="number" min="0.1" max="120" step="0.1" value="12"></label>
+          <label><span data-zh="延后开始（帧）">Delay (frames)</span> <input id="sqOffB" type="number" min="-2000" max="2000" step="1" value="0"></label>
+        </div>
+        <div class="row">
+          <label><span data-zh="从素材第几帧开始">Start at source frame</span> <input id="sqInB" type="number" min="1" step="1" value="1"></label>
+          <label><span data-zh="到第几帧结束（空 = 到最后）">End at frame (blank = last)</span> <input id="sqOutB" type="number" min="1" step="1" placeholder="last"></label>
+        </div>
+        <label><span data-zh="开始之前（延后的那几帧）">Before it starts (during the delay)</span>
+          <select id="sqPreB"><option value="hold" data-zh="显示第一帧">Show the first frame</option><option value="none" data-zh="什么都不显示">Show nothing</option></select>
+        </label>
+        <p class="small warn" id="sqWarnB"></p>
+        <label><span data-zh="素材播完之后">When the source runs out</span>
+          <select id="sqEndB">
+            <option value="loop" data-zh="循环">Loop</option>
+            <option value="pingpong" data-zh="来回播放">Ping-pong</option>
+            <option value="hold" data-zh="停在最后一帧">Hold the last frame</option>
+            <option value="stretch" data-zh="拉伸到总帧数">Stretch to the total frames</option>
+          </select>
+        </label>
+      </div>
+      <div class="sqblk" id="sqC" hidden>
+        <div class="sqhead"><b>C</b> <span class="sqinfo" id="sqInfoC"></span> <button type="button" class="mini" id="sqClearC" data-zh="清除序列">Clear</button></div>
+        <div class="row">
+          <label><span data-zh="素材帧率">Source fps</span> <input id="sqFpsC" type="number" min="0.1" max="120" step="0.1" value="12"></label>
+          <label><span data-zh="延后开始（帧）">Delay (frames)</span> <input id="sqOffC" type="number" min="-2000" max="2000" step="1" value="0"></label>
+        </div>
+        <div class="row">
+          <label><span data-zh="从素材第几帧开始">Start at source frame</span> <input id="sqInC" type="number" min="1" step="1" value="1"></label>
+          <label><span data-zh="到第几帧结束（空 = 到最后）">End at frame (blank = last)</span> <input id="sqOutC" type="number" min="1" step="1" placeholder="last"></label>
+        </div>
+        <label><span data-zh="开始之前（延后的那几帧）">Before it starts (during the delay)</span>
+          <select id="sqPreC"><option value="hold" data-zh="显示第一帧">Show the first frame</option><option value="none" data-zh="什么都不显示">Show nothing</option></select>
+        </label>
+        <p class="small warn" id="sqWarnC"></p>
+        <label><span data-zh="素材播完之后">When the source runs out</span>
+          <select id="sqEndC">
+            <option value="loop" data-zh="循环">Loop</option>
+            <option value="pingpong" data-zh="来回播放">Ping-pong</option>
+            <option value="hold" data-zh="停在最后一帧">Hold the last frame</option>
+            <option value="stretch" data-zh="拉伸到总帧数">Stretch to the total frames</option>
+          </select>
+        </label>
+      </div>
+      <div class="exprow">
+        <div class="row">
+          <label><span data-zh="导出从第几帧">Export from frame</span> <input id="tlFrom" type="number" min="1" step="1" placeholder="1"></label>
+          <label><span data-zh="到第几帧">to frame</span> <input id="tlTo" type="number" min="1" step="1" placeholder="all"></label>
+        </div>
+        <div class="row"><button type="button" id="tlExport" class="primary" data-zh="导出逐帧 PNG（.zip）">Export frames (PNG .zip)</button><button type="button" id="tlExportStop" hidden data-zh="停止">Stop</button></div>
+        <p class="small" data-zh="使用顶部的导出倍率（1x / 2x / 4x）。">Uses the export scale at the top (1x / 2x / 4x).</p>
+        <p class="small" id="tlMsg"></p>
+      </div>
+    </div>
+  </details>
+
   <!-- ============ 图层与调整 ============ -->
   <details class="grp" id="g-layer" open>
     <summary data-zh="图层与调整">Layer &amp; adjust</summary>
@@ -104,23 +235,21 @@
       <p class="small" id="curLayerInfo"></p>
       <label><span data-zh="缩放">Scale</span> <input id="scale" type="range" min="0.2" max="4" step="0.01" value="1"></label>
       <button id="resetPos" type="button" data-zh="重置位置和缩放">Reset position &amp; scale</button>
+      <div class="kfbox" id="lyKfBox">
+        <div class="row"><button id="lyKey" type="button" data-zh="◇ 在当前帧记录这个图层的位置和缩放">◇ Key this layer's position &amp; scale here</button></div>
+        <label><span data-zh="两个关键帧之间">Between keyframes</span>
+          <select id="lyHold"><option value="hold" data-zh="保持不变（一组一组）">Hold (group by group)</option><option value="smooth" data-zh="平滑过渡">Smooth</option></select></label>
+        <p class="small" id="lyInfo"></p>
+      </div>
       <p class="hint" data-zh="拖动画布移动当前图层。选中 C 蒙版时，拖动 / 缩放的是图案本身（预设图案）或 C 图像（抖动）。">Drag the canvas to move the selected layer. With C Mask selected you move / scale the pattern itself (presets) or the C image (dithering).</p>
 
       <details class="sub" id="adjBox">
-        <summary data-zh="图像调整（作用于上面选中的图层）">Image adjustments (for the selected layer)</summary>
+        <summary data-zh="图像调整（作用于选中的图层）">Image adjustments (for the selected layer)</summary>
         <button id="adjReset" type="button" class="mini" data-zh="重置这个图层的调整">Reset this layer's adjustments</button>
-      <label><span data-zh="亮度">Brightness</span> <input type="range" data-adj="bright" min="-1" max="1" step="0.01" value="0"></label>
-      <label><span data-zh="对比度">Contrast</span> <input type="range" data-adj="contrast" min="0" max="2" step="0.01" value="1"></label>
-      <label><span data-zh="饱和度">Saturation</span> <input type="range" data-adj="sat" min="0" max="2" step="0.01" value="1"></label>
-      <label><span data-zh="色阶：黑场">Levels: black point</span> <input type="range" data-adj="black" min="0" max="0.9" step="0.01" value="0"></label>
-      <label><span data-zh="色阶：白场">Levels: white point</span> <input type="range" data-adj="white" min="0.1" max="1" step="0.01" value="1"></label>
-      <label><span data-zh="色阶：灰度系数">Levels: gamma</span> <input type="range" data-adj="gamma" min="0.3" max="3" step="0.01" value="1"></label>
-      <label><span data-zh="色调分离 Posterize（0 = 关）">Posterize levels (0 = off)</span> <input type="range" data-adj="post" min="0" max="16" step="1" value="0"></label>
       <label class="check"><input type="checkbox" data-adj="gray"> <span data-zh="黑白">Grayscale</span></label>
+      <label class="check"><input type="checkbox" data-adj="inv"> <span data-zh="反相（颜色取反）">Invert colors</span></label>
       <label class="check"><input type="checkbox" data-adj="duo"> <span data-zh="双色调（暗部 → 亮部）">Duotone (shadows → highlights)</span></label>
       <div class="pickrow"><input type="color" data-adj="d1" value="#1b2a1f"><input type="color" data-adj="d2" value="#e8e2c8"></div>
-      <span class="small" data-zh="曲线（点击添加点，拖动调整，双击删除）">Curve (click to add a point, drag to move, double-click to remove)</span>
-      <canvas id="curveCv" width="200" height="200"></canvas>
       </details>
     </div>
   </details>
@@ -175,7 +304,7 @@
   <details class="grp" id="hwPanel" data-modes="hand" hidden open>
     <summary data-zh="手工编织：结构与图案">Hand weave: structure &amp; pattern</summary>
     <div class="gb">
-      <p class="hint" data-zh="竖条取自 A，横条取自 B。在「图层」里拖动 A / B 可以滑动它们的内容。织法图案和格子模式共用。">Vertical strips come from A, horizontal strips from B. Drag layer A / B to slide their content. The weave patterns are shared with the grid mode.</p>
+      <p class="hint" data-zh="竖条 = A, 横条 = B。织法图案和格子模式共用。">Vertical strips = A, horizontal = B. The weave patterns are shared with the grid mode.</p>
       <label><span data-zh="结构">Structure</span>
         <select id="hwKind">
           <option value="weave" data-zh="编织（竖条 × 横条）">Weave (vertical × horizontal)</option>
@@ -200,11 +329,12 @@
             <option value="patHerring" data-zh="人字纹">Herringbone</option>
             <option value="patDiamond" data-zh="菱形">Diamonds</option>
             <option value="patBars" data-zh="长条棋盘（1×6）">Tall bars (1×6 checker)</option>
-            <option value="patCustom" data-zh="自定义图案（自己画）">Custom tile (draw it)</option>
+            <option value="patCustom" data-zh="自定义图案">Custom tile (draw it)</option>
             <option value="random" data-zh="随机">Random</option>
             <option value="imageC" data-zh="用图像 C 决定（位图织法）">From image C (bitmap)</option>
           </select>
         </label>
+        <label class="check"><input id="hwCInv" type="checkbox"> <span data-zh="反相蒙版">Invert mask C</span></label>
         <div id="hwCBox" hidden>
           <label><span data-zh="C 的转换方式">Convert C with</span>
             <select id="hwCAlgo">
@@ -216,21 +346,25 @@
             </select>
           </label>
           <label><span>Threshold</span> <input id="hwCThr" type="range" min="0" max="1" step="0.01" value="0.5"></label>
-          <label class="check"><input id="hwCInv" type="checkbox"> <span data-zh="反相（竖条 / 横条互换）">Invert (swap A / B on top)</span></label>
           <p class="hint" data-zh="先导入图像 C。每个交叉点对应 C 的一个像素：亮 = 竖条（A）压上，暗 = 横条（B）压上。想要更细的图案，就增加条的数量。选中「C 蒙版」图层可以拖动 / 缩放 C。">Import image C first. Each crossing is one pixel of C: bright = A on top, dark = B on top. Use more strips for finer detail. Select layer C to drag / scale it.</p>
         </div>
       </div>
       <label class="check"><input id="hwJoin" type="checkbox"> <span data-zh="把相邻的、同一根条压上去的交叉块连成整块（去掉块中间的细线）">Join neighbouring crossings of the same strip into one block (removes the thin lines inside)</span></label>
       <div class="row">
-        <label><span data-zh="竖条数量">Vertical strips</span> <input id="hwNW" type="number" min="3" max="60" value="16"></label>
-        <label><span data-zh="横条数量">Horizontal strips</span> <input id="hwNH" type="number" min="3" max="60" value="18"></label>
+        <label><span data-zh="竖条数量">Vertical strips</span> <input id="hwNW" type="number" min="1" max="60" value="16"></label>
+        <label><span data-zh="横条数量">Horizontal strips</span> <input id="hwNH" type="number" min="1" max="60" value="18"></label>
       </div>
+      <label><span data-zh="合并·竖条">Merge · vertical (0 = even, max = centre fills)</span> <input id="hwMergeV" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label><span data-zh="合并·横条">Merge · horizontal</span> <input id="hwMergeH" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label class="check"><input id="hwMergeLink" type="checkbox" checked> <span data-zh="横竖一起合并（横条跟着竖条的滑条走）">Merge both together (horizontal follows vertical)</span></label>
+      <p class="hint" data-zh="条数不变，只让宽度越来越悬殊：中间的条越来越宽，两边被挤细，拉满时只剩正中那一格——是 A 还是 B 由「反相」决定。可以打关键帧做动画。">Strip count stays; widths get more and more uneven: the centre strip grows, the rest get squeezed, and at max only the centre crossing is left — A or B depends on Invert. Keyframe it to animate.</p>
+      <label class="check"><input id="hwLegacy" type="checkbox"> <span data-zh="沿用旧版的条形随机（打开 12-13 之前做的工程时自动勾上，这样画面和以前一样）">Old strip randomness (auto-ticked for projects made before 12-13, so they look the same)</span></label>
       <label><span data-zh="风格">Style</span>
         <select id="hwStyle">
-          <option value="flat" data-zh="平面（无投影、无颗粒）">Flat (no shadows, no grain)</option>
+          <option value="flat" data-zh="平面">Flat</option>
           <option value="real" data-zh="拟真（投影、颗粒、明暗差异）">Realistic (shadows, grain, tone)</option>
         </select>
-      </label>
+      </label>  
       <button id="hwTidy" type="button" data-zh="✨ 整齐预设（关掉所有随机性）">✨ Tidy preset (turn all randomness off)</button>
       <label class="check"><input id="hwShowMask" type="checkbox"> <span data-zh="只看蒙版（黑 = A 压上，灰 = B）">Show mask only (black = A on top, gray = B)</span></label>
     </div>
@@ -244,10 +378,10 @@
         <label><span data-zh="图案宽">Tile W</span> <input id="tileW" type="number" min="2" max="24" value="8"></label>
         <label><span data-zh="图案高">Tile H</span> <input id="tileH" type="number" min="2" max="24" value="8"></label>
       </div>
-      <label class="check"><input id="tileRepeat" type="checkbox" checked> <span data-zh="重复铺满画布（取消 = 只出现一个图案）">Repeat across canvas (off = single motif)</span></label>
+      <label class="check"><input id="tileRepeat" type="checkbox" checked> <span data-zh="重复铺满画布">Repeat across canvas (off = single motif)</span></label>
       <div class="tabs tools">
         <label><input type="radio" name="tilemode" value="paint" checked><span data-zh="绘制">Draw</span></label>
-        <label><input type="radio" name="tilemode" value="move"><span data-zh="移动整个图案">Move whole pattern</span></label>
+        <label><input type="radio" name="tilemode" value="move"><span data-zh="移动图案">Move whole pattern</span></label>
       </div>
       <canvas id="tileCv"></canvas>
       <div class="row">
@@ -256,12 +390,12 @@
         <button id="tileD" type="button" title="Shift down">↓</button>
         <button id="tileR" type="button" title="Shift right">→</button>
       </div>
-      <label class="check"><input id="tileWrap" type="checkbox" checked> <span data-zh="移动时循环（移出去的格子从另一边回来）">Wrap around when moving</span></label>
+      <label class="check"><input id="tileWrap" type="checkbox" checked> <span data-zh="移动时循环">Wrap around when moving</span></label>
       <div class="row">
         <button id="tileClear" type="button" data-zh="清空">Clear</button>
         <button id="tileInv" type="button" data-zh="反相">Invert</button>
       </div>
-      <p class="hint" data-zh="「绘制」：点击或拖动格子来画。「移动整个图案」：在图案上拖动，或用箭头按钮，整体平移。格子模式里它决定每格显示 A 还是 B；手工编织里它决定每个交叉点谁压在上面。">Draw: click or drag cells. Move whole pattern: drag on the tile, or use the arrow buttons, to shift everything. In grid mode it decides A or B per cell; in hand weave it decides which strip is on top at each crossing.</p>
+      <p class="hint" data-zh="点击或拖动格子进行绘制">click or drag cells to draw.</p>
     </div>
   </details>
 
@@ -297,7 +431,7 @@
           <option value="image" data-zh="图像（A / B）">Images (A / B)</option>
           <option value="avg" data-zh="纯色：取这根条下面那块图像的平均色">Solid: average color of the image under each strip</option>
           <option value="palette" data-zh="纯色：从图像提取的调色板里分配">Solid: assigned from a palette taken from the images</option>
-          <option value="custom" data-zh="纯色：用我粘贴的颜色列表">Solid: from the color list I paste</option>
+          <option value="custom" data-zh="纯色：用粘贴的颜色列表">Solid: from the color list I paste</option>
         </select>
       </label>
       <div id="hwColorBox" hidden>
@@ -522,6 +656,32 @@
       <button id="toolDone" type="button" data-zh="✓ 完成">✓ Done</button>
     </div>
     <div class="canvaswrap"><canvas id="cv"></canvas></div>
+    <div id="filmstrip" hidden>
+      <div class="fshead">
+        <div class="fstabs" id="fsTabs"></div>
+        <button type="button" id="fsLeft" title="Move the selected frames earlier">◀ <span data-zh="前移">Earlier</span></button>
+        <button type="button" id="fsRight" title="Move the selected frames later"><span data-zh="后移">Later</span> ▶</button>
+        <button type="button" id="fsDup" data-zh="复制">Duplicate</button>
+        <button type="button" id="fsDel" title="Delete the selected frames (Delete key)" data-zh="删除">Delete</button>
+        <button type="button" id="fsRep" data-zh="替换…">Replace…</button>
+        <button type="button" id="fsAdd" data-zh="在后面追加图片…">Add images after…</button>
+        <button type="button" id="fsRev" data-zh="倒序">Reverse</button>
+        <span class="fscount" id="fsCount"></span>
+        <span class="fshint" data-zh="点缩略图跳到那一帧；Shift 点 = 选一段，Cmd/Ctrl 点 = 加选，Cmd/Ctrl+A = 全选；删除 / 复制 / 前后移 / 拖动都作用于选中的所有帧。">Click = jump to that frame; Shift-click = select a range, Cmd/Ctrl-click = add one, Cmd/Ctrl+A = all. Delete / duplicate / move / drag act on every selected frame.</span>
+      </div>
+      <div id="fsScroll"></div>
+      <input id="fsAddIn" type="file" accept="image/*" multiple hidden>
+      <input id="fsRepIn" type="file" accept="image/*" multiple hidden>
+    </div>
+    <div id="timeline" hidden>
+      <button type="button" id="tlPrev" title="Previous frame">◀</button>
+      <button type="button" id="tlPlay" title="Play / pause">▶</button>
+      <button type="button" id="tlNext" title="Next frame">▶|</button>
+      <button type="button" id="tlPrevKey" title="Previous keyframe">◆◀</button>
+      <button type="button" id="tlNextKey" title="Next keyframe">▶◆</button>
+      <div class="tlsl"><input id="tlSlider" type="range" min="0" max="23" step="1" value="0"><div id="tlTicks"></div></div>
+      <span id="tlLabel"></span>
+    </div>
   </div>
 </main>
 
@@ -533,17 +693,20 @@
 <script src="colorpicker.js"></script>
 <script src="session.js"></script>
 <script src="ui.js"></script>
+<script src="frames.js"></script>
+<script src="keyframes.js"></script>
+<script src="project.js"></script>
 <script src="main.js"></script>
 <script>
 // 检查所有脚本文件是不是都加载到了：缺哪个就在左上角的红条里直接告诉你
 window.addEventListener('load', function () {
   var need = { 'script.js': 'compose', 'adjust.js': 'adjustLayer', 'shuffle.js': 'shuffleGrid', 'handweave.js': 'composeHand',
-               'colors.js': 'assignFills', 'colorpicker.js': 'cfInit', 'session.js': 'sessionCheck', 'ui.js': 'setGeo', 'main.js': '__mainLoaded' };
+               'colors.js': 'assignFills', 'colorpicker.js': 'cfInit', 'session.js': 'sessionCheck', 'ui.js': 'setGeo', 'frames.js': 'importFiles', 'keyframes.js': 'applyTracks', 'project.js': 'saveProject', 'main.js': '__mainLoaded' };
   var miss = [];
   for (var f in need) if (typeof window[need[f]] === 'undefined') miss.push(f);
   var b = document.getElementById('errBox');
   if (miss.length && b) {
-    b.dataset.missing = '缺少文件 / Missing: ' + miss.join(', ') + ' —— 请确认 index.html、style.css 和这 9 个 .js 文件都在同一个文件夹里';
+    b.dataset.missing = '缺少文件 / Missing: ' + miss.join(', ') + ' —— 请确认 index.html、style.css 和这 12 个 .js 文件都在同一个文件夹里';
     b.hidden = false; b.textContent = '⚠ ' + b.dataset.missing;
   }
 });

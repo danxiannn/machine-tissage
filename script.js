@@ -8,7 +8,7 @@ function mulberry32(a) {
 const cv = $('cv'), ctx = cv.getContext('2d');
 const mod = (n, m) => ((n % m) + m) % m;
 const T = 2 * Math.PI;
-const BUILD = 'build 11-21-d';
+const BUILD = 'build 12-13-d';
 $('ver').textContent = BUILD;
 $('ui').reset();   // 浏览器刷新 / Live Server 重载时会“记住”上次的选项，这里强制回到默认值，保证界面和程序状态一致
 window.addEventListener('error', e => {   // 出错时在左上角显示红色提示，不用开控制台
@@ -16,8 +16,7 @@ window.addEventListener('error', e => {   // 出错时在左上角显示红色�
 });
 
 // ---------- 状态 ----------
-const DEF_ADJ = () => ({ bright: 0, contrast: 1, sat: 1, black: 0, white: 1, gamma: 1, post: 0,
-  gray: false, duo: false, d1: '#1b2a1f', d2: '#e8e2c8', curve: [[0, 0], [1, 1]] });   // 每个图层各自的图像调整
+const DEF_ADJ = () => ({ gray: false, inv: false, duo: false, d1: '#1b2a1f', d2: '#e8e2c8' });   // 每个图层各自的图像调整
 const layers = {
   A: { img: null, proc: null, adj: DEF_ADJ(), scale: 1, x: 0, y: 0, mode: 'image', c1: '#d94a3d', c2: '#f2c14e', angle: 90 },
   B: { img: null, proc: null, adj: DEF_ADJ(), scale: 1, x: 0, y: 0, mode: 'image', c1: '#2438c8', c2: '#9fd3ff', angle: 90 },
@@ -54,21 +53,12 @@ const NO_C = ['checker', 'pat2', 'patV', 'patH', 'patD', 'patHerring', 'patDiamo
 
 // ---------- 导入 ----------
 document.querySelectorAll('.pick').forEach(b => b.addEventListener('click', () => $(b.dataset.for).click()));
+// 选了文件之后交给 frames.js：一张图 = 单张图片；多张图 / GIF / 视频 = 帧序列
 ['A', 'B', 'C', 'D'].forEach(k => {
   $('file' + k).addEventListener('change', e => {
-    const f = e.target.files[0];
-    if (!f) return;
-    $('name' + k).textContent = f.name;
-    const im = new Image();
-    im.onload = () => {
-      layers[k].img = im; layers[k].file = f;
-      if (typeof adjustLayer === 'function') adjustLayer(k);
-      if (k === 'C' && NO_C.includes($('algo').value)) { $('algo').value = 'threshold'; showAlgoUI(); }
-      queueRender();
-      pushHistory('Import ' + k);
-      if (typeof sessionSaveImage === 'function') sessionSaveImage(k, f);
-    };
-    im.src = URL.createObjectURL(f);
+    const fl = [...e.target.files];
+    e.target.value = '';                                   // 清掉，这样再选同一个文件也会触发
+    if (fl.length) importFiles(k, fl);
   });
 });
 
@@ -562,6 +552,7 @@ document.querySelectorAll('aside input, aside select').forEach(el => {
 });
 document.querySelectorAll('input[name=layer]').forEach(r => r.addEventListener('change', () => {
   cur = r.value; $('scale').value = layers[cur].scale; updateLayerInfo();
+  if (typeof syncKfUI === 'function') syncKfUI();
 }));
 function setTool(t) {
   tool = t; poly = []; polyHover = null; drag = null;
@@ -577,10 +568,10 @@ document.querySelectorAll('input[name=act]').forEach(r => r.addEventListener('ch
     sel.op = r.value; shapesVer++; queueRender(); pushHistory('Add / subtract');
   }
 }));
-$('scale').addEventListener('input', e => { layers[cur].scale = +e.target.value; queueRender(); });
+$('scale').addEventListener('input', e => { layers[cur].scale = +e.target.value; if (typeof layerKeyAuto === 'function') layerKeyAuto(cur); queueRender(); });
 $('resetPos').addEventListener('click', () => {
   Object.assign(layers[cur], { x: 0, y: 0, scale: 1 });
-  $('scale').value = 1; queueRender(); pushHistory('Reset layer ' + cur);
+  $('scale').value = 1; if (typeof layerKeyAuto === 'function') layerKeyAuto(cur); queueRender(); pushHistory('Reset layer ' + cur);
 });
 $('regClear').addEventListener('click', () => {
   shapes = []; selId = null; shapesVer++; queueRender(); pushHistory('Clear region');
@@ -773,6 +764,7 @@ cv.addEventListener('pointermove', e => {
     layers[cur].x += (e.clientX - drag.x) * cv.width / r.width;
     layers[cur].y += (e.clientY - drag.y) * cv.height / r.height;
     drag.x = e.clientX; drag.y = e.clientY;
+    if (typeof layerKeyAuto === 'function') layerKeyAuto(cur);
   } else if (drag.mode === 'brush') strokeTo(p);
   else if (drag.mode === 'rect' || drag.mode === 'ellipse') drag.p1 = snapPt(p);
   else if (drag.mode === 'move') {
@@ -972,13 +964,13 @@ function snapshot() {
   const L = {};
   for (const k in layers) {
     const { x, y, scale, mode, c1, c2, angle, img, adj } = layers[k];
-    L[k] = { x, y, scale, mode, c1, c2, angle, img, adj: JSON.stringify(adj) };
+    L[k] = { x, y, scale, mode, c1, c2, angle, img: (typeof hasSeq === 'function' && hasSeq(k)) ? null : img, adj: JSON.stringify(adj) };   // 序列的当前帧不进历史记录（太占内存）
   }
-  return { inputs, L, names: ['A', 'B', 'C', 'D'].map(k => $('name' + k).textContent),
+  return { inputs, L, seqs: typeof seqSnapshot === 'function' ? seqSnapshot() : null, names: ['A', 'B', 'C', 'D'].map(k => $('name' + k).textContent),
            tile: tile.map(r => r.slice()), shapes: shapesJSON(),
-           extra: JSON.stringify([shEdits, hwPull, hwColors]) };
+           extra: JSON.stringify([shEdits, hwPull, hwColors, typeof trackSnapshot === 'function' ? trackSnapshot() : {}]) };
 }
-const sigOf = s => JSON.stringify([s.inputs, Object.values(s.L).map(l => [l.x, l.y, l.scale, l.mode, l.c1, l.c2, l.angle, l.adj]), s.names, s.tile, s.extra]);
+const sigOf = s => JSON.stringify([s.inputs, Object.values(s.L).map(l => [l.x, l.y, l.scale, l.mode, l.c1, l.c2, l.angle, l.adj]), s.names, s.tile, s.extra, typeof seqSig === 'function' ? seqSig(s.seqs) : 0]);
 
 function pushHistory(label) {
   if (restoring) return;
@@ -996,6 +988,8 @@ function pushHistory(label) {
 }
 function restore(s) {
   restoring = true;
+  if (s.inputs && !('hwLegacy' in s.inputs)) $('hwLegacy').checked = true;     // 旧版存的状态：条形随机沿用旧算法，画面和以前一样
+  if (typeof setCellMax === 'function' && s.inputs) setCellMax(s.inputs.W, s.inputs.H);   // 先放宽格子上限，免得数值被截断
   for (const [id, v] of Object.entries(s.inputs)) {
     const el = $(id);
     if (!el) continue;
@@ -1027,6 +1021,7 @@ function restore(s) {
   poly = []; polyHover = null;
   showAlgoUI();
   restoring = false;
+  if (typeof tlAfterRestore === 'function') tlAfterRestore(s);
   queueRender();
 }
 function gotoHist(i) {

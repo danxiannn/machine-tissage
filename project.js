@@ -25,6 +25,7 @@ function projectData() {
     files, seqs, tl: { frame: TL.frame, countAuto: TL.countAuto } };
 }
 async function saveProject(as) {
+  if (PROJ.partial) as = true;                              // 有素材没找到时，不覆盖原工程文件，只能另存
   const text = JSON.stringify(projectData());
   try {
     if (typeof window.showSaveFilePicker === 'function') {
@@ -32,7 +33,7 @@ async function saveProject(as) {
         suggestedName: PROJ.name || 'weave-project.weave.json',
         types: [{ description: 'Weave Machine project', accept: { 'application/json': ['.json'] } }] });
       const w = await PROJ.handle.createWritable(); await w.write(text); await w.close();
-      PROJ.name = PROJ.handle.name; PROJ.dirty = false;
+      PROJ.name = PROJ.handle.name; PROJ.dirty = false; PROJ.partial = false;
       pmsg(tr('Saved: ', '已保存：') + PROJ.name + ' · ' + new Date().toLocaleTimeString());
     } else {
       const a = document.createElement('a');
@@ -67,12 +68,10 @@ async function openProjectFile() {
     const data = JSON.parse(text);
     if (data.app !== 'weave-machine') throw new Error(tr('This is not a Weave Machine project file.', '这不是 Weave Machine 的工程文件。'));
     if (data.ver > PROJ_VER) throw new Error(tr('This project was saved by a newer version. Update the tool first.', '这个工程是更新的版本保存的，请先更新工具。'));
-    PROJ.data = data;
+    PROJ.data = data; PROJ.map = new Map(); PROJ.triedSaved = false;
     const need = projectNeeds(data);
     if (!need) { await applyProject(data, null); return; }
-    $('projBarText').textContent = tr(`This project uses ${need} source file(s). Choose the folder that contains them (sub-folders are searched too).`,
-                                      `这个工程用到 ${need} 个素材文件。请选择放着它们的文件夹（子文件夹也会一起找）。`);
-    $('projBar').hidden = false;
+    showMissing(projectRefs(data).map(r => r.n), true);
   } catch (e) { if (e.name !== 'AbortError') pmsg(tr('Could not open: ', '打开失败：') + (e.message || e)); }
 }
 $('projOpen').addEventListener('click', openProjectFile);
@@ -86,29 +85,74 @@ async function scanDir(handle, map, depth) {
   for await (const [name, h] of handle.entries()) {
     if (name.startsWith('.')) continue;
     if (h.kind === 'file') { const key = name; (map.get(key) || map.set(key, []).get(key)).push(h); }
-    else if (depth < 4) await scanDir(h, map, depth + 1);
+    else if (depth < 8) await scanDir(h, map, depth + 1);
   }
 }
+// 素材可以分在好几个文件夹里：每选一个就把找到的并进来，直到找全，或者你点“用已找到的打开”
+function projectRefs(d) {
+  const r = [];
+  ['A', 'B', 'C', 'D'].forEach(k => { if (d.files && d.files[k]) r.push(d.files[k]); });
+  SQK.forEach(k => { const m = d.seqs && d.seqs[k]; if (!m) return; if (m.src) r.push({ n: m.src.name, s: m.src.size }); m.items.forEach(x => { if (x.v === undefined) r.push(x); }); });
+  return r;
+}
+async function findIn(map, ref) {
+  const hs = map.get(ref.n); if (!hs) return null;
+  for (const h of hs) { const f = await h.getFile(); if (f.size === ref.s) return f; }
+  return null;
+}
+async function missingRefs(d, map) {
+  const out = [], seen = new Set();
+  for (const r of projectRefs(d)) { const key = r.n + '|' + r.s; if (seen.has(key)) continue; seen.add(key); if (!(await findIn(map, r))) out.push(r.n); }
+  return out;
+}
+// 记住选过的文件夹，下次打开工程时先自动找
+function dirDB() { return new Promise((res, rej) => { const q = indexedDB.open('wm-proj', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function dirsGet() { try { const db = await dirDB(); return await new Promise(r => { const q = db.transaction('kv').objectStore('kv').get('dirs'); q.onsuccess = () => r(q.result || []); q.onerror = () => r([]); }); } catch (e) { return []; } }
+async function dirsSet(list) { try { const db = await dirDB(); db.transaction('kv', 'readwrite').objectStore('kv').put(list.slice(-8), 'dirs'); } catch (e) {} }
+async function scanFolderTo(handle) { const m = new Map(); await scanDir(handle, m, 0); for (const [k, v] of m) (PROJ.map.get(k) || PROJ.map.set(k, []).get(k)).push(...v); }
+
 async function chooseFolder() {
   $('projBar').hidden = true;
   try {
-    const map = new Map();
     if (FS_API) {
+      if (!PROJ.triedSaved) {                                                  // 第一次点：先试上次用过的文件夹
+        PROJ.triedSaved = true;
+        const old = await dirsGet();
+        if (old.length) {
+          pmsg(tr('Looking in the folders used before…', '先在用过的文件夹里找…'));
+          for (const h of old) { try { if ((await h.requestPermission({ mode: 'read' })) === 'granted') await scanFolderTo(h); } catch (e) {} }
+          const miss0 = await missingRefs(PROJ.data, PROJ.map);
+          if (!miss0.length) { await applyProject(PROJ.data, PROJ.map); return; }
+          showMissing(miss0, false); return;
+        }
+      }
       const dir = await showDirectoryPicker();
       pmsg(tr('Scanning the folder…', '正在查找素材…'));
-      await scanDir(dir, map, 0);
+      await scanFolderTo(dir);
+      const saved = await dirsGet(); 
+      const dup = []; for (const h of saved) { try { if (await h.isSameEntry(dir)) dup.push(1); } catch (e) {} }
+      if (!dup.length) await dirsSet(saved.concat([dir]));
     } else {
-      await new Promise((res, rej) => {
+      await new Promise(res => {
         const inp = document.createElement('input'); inp.type = 'file'; inp.webkitdirectory = true;
-        inp.onchange = () => { [...inp.files].forEach(f => (map.get(f.name) || map.set(f.name, []).get(f.name)).push({ getFile: async () => f })); res(); };
+        inp.onchange = () => { [...inp.files].forEach(f => (PROJ.map.get(f.name) || PROJ.map.set(f.name, []).get(f.name)).push({ getFile: async () => f })); res(); };
         inp.click();
       });
     }
-    await applyProject(PROJ.data, map);
-  } catch (e) { if (e.name !== 'AbortError') pmsg(tr('Could not open: ', '打开失败：') + (e.message || e)); }
+    const miss = await missingRefs(PROJ.data, PROJ.map);
+    if (!miss.length) await applyProject(PROJ.data, PROJ.map); else showMissing(miss, false);
+  } catch (e) { $('projBar').hidden = false; if (e.name !== 'AbortError') pmsg(tr('Could not open: ', '打开失败：') + (e.message || e)); }
+}
+function showMissing(miss, first) {
+  const total = new Set(projectRefs(PROJ.data).map(r => r.n + '|' + r.s)).size;
+  $('projBarText').textContent = first ? tr(`Choose the folder with the source files. ${total} files needed.`, `选素材所在的文件夹。共需要 ${total} 个文件。`)
+    : tr(`${miss.length} of ${total} files not found yet: ${miss.slice(0, 4).join(', ')}${miss.length > 4 ? '…' : ''}. Add another folder.`, `还差 ${miss.length} 个，共 ${total} 个：${miss.slice(0, 4).join('、')}${miss.length > 4 ? '…' : ''}。再选一个文件夹。`);
+  $('projChoose').textContent = first ? tr('Choose source folder…', '选择素材文件夹…') : tr('Add another folder…', '再选一个文件夹…');
+  $('projSkip').textContent = tr('Open with what was found', '用已找到的打开');
+  $('projBar').hidden = false; pmsg('');
 }
 $('projChoose').addEventListener('click', chooseFolder);
-$('projSkip').addEventListener('click', async () => { $('projBar').hidden = true; await applyProject(PROJ.data, new Map()); });
+$('projSkip').addEventListener('click', async () => { $('projBar').hidden = true; await applyProject(PROJ.data, PROJ.map); });
 
 async function applyProject(data, map) {
   loadingProj = true;
@@ -160,7 +204,8 @@ async function applyProjectInner(data, map) {
   pushHistory('Opened project');
   if (typeof sessionReady !== 'undefined') { $('restoreBar').hidden = true; sessionReady = true; }
   const uniq = [...new Set(missing)];
-  pmsg(uniq.length ? tr(`Opened. ${uniq.length} file(s) not found: ${uniq.slice(0, 5).join(', ')}${uniq.length > 5 ? '…' : ''}`, `已打开。有 ${uniq.length} 个文件没找到：${uniq.slice(0, 5).join('、')}${uniq.length > 5 ? '…' : ''}`)
+  PROJ.partial = uniq.length > 0;                           // 缺文件的工程不自动保存，免得把缺的帧写没了
+  pmsg(uniq.length ? tr(`Opened. ${uniq.length} file(s) not found: ${uniq.slice(0, 5).join(', ')}${uniq.length > 5 ? '…' : ''}`, `已打开。${uniq.length} 个文件没找到：${uniq.slice(0, 5).join('、')}${uniq.length > 5 ? '…' : ''}。不会自动保存，要保存请点另存为。`)
                    : tr('Opened ', '已打开 ') + PROJ.name);
 }
 
@@ -170,17 +215,17 @@ async function applyProjectInner(data, map) {
 PROJ.dirty = false;
 let autoTimer = 0, loadingProj = false;
 async function autoSave() {
-  if (!PROJ.handle || !$('projAuto').checked) return;
+  if (!PROJ.handle || PROJ.partial || !$('projAuto').checked) return;
   try {
     const w = await PROJ.handle.createWritable(); await w.write(JSON.stringify(projectData())); await w.close();
     PROJ.dirty = false; pmsg(tr('Autosaved: ', '已自动保存：') + PROJ.name + ' · ' + new Date().toLocaleTimeString());
-  } catch (e) { pmsg(tr('Autosave failed (click Save project once): ', '自动保存失败（点一下“保存工程”）：') + (e.message || e)); }
+  } catch (e) { pmsg(tr('Autosave failed (click Save project once): ', '自动保存失败，请点保存工程：') + (e.message || e)); }
 }
 function markDirty() {
   if (loadingProj || (typeof hist !== 'undefined' && hist.length < 2 && !PROJ.handle)) return;      // 刚打开页面的第一条历史不算“改动”
   PROJ.dirty = true;
   if (PROJ.handle && $('projAuto').checked) { clearTimeout(autoTimer); autoTimer = setTimeout(autoSave, 3000); }
-  else pmsg(PROJ.handle ? tr('● Unsaved changes', '● 有未保存的改动') : tr('● Not saved to a project file yet — click “Save project”', '● 还没有保存成工程文件——点“保存工程”'));
+  else pmsg(PROJ.handle ? tr('● Unsaved changes', '● 未保存') : tr('● Not saved to a project file yet — click “Save project”', '● 还没保存成工程文件'));
 }
 const _pushHistory = pushHistory;
 pushHistory = function (...a) { const r = _pushHistory.apply(this, a); markDirty(); return r; };

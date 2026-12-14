@@ -8,7 +8,7 @@ function mulberry32(a) {
 const cv = $('cv'), ctx = cv.getContext('2d');
 const mod = (n, m) => ((n % m) + m) % m;
 const T = 2 * Math.PI;
-const BUILD = 'build 12-13-d';
+const BUILD = 'build 12-14-l';
 $('ver').textContent = BUILD;
 $('ui').reset();   // 浏览器刷新 / Live Server 重载时会“记住”上次的选项，这里强制回到默认值，保证界面和程序状态一致
 window.addEventListener('error', e => {   // 出错时在左上角显示红色提示，不用开控制台
@@ -988,7 +988,7 @@ function pushHistory(label) {
 }
 function restore(s) {
   restoring = true;
-  if (s.inputs && !('hwLegacy' in s.inputs)) $('hwLegacy').checked = true;     // 旧版存的状态：条形随机沿用旧算法，画面和以前一样
+  if (s.inputs && !('hwLayout' in s.inputs)) $('hwLayout').value = 'center';   // 旧存档：12-13 之前和勾了旧版的是从左排起，其余是对称
   if (typeof setCellMax === 'function' && s.inputs) setCellMax(s.inputs.W, s.inputs.H);   // 先放宽格子上限，免得数值被截断
   for (const [id, v] of Object.entries(s.inputs)) {
     const el = $(id);

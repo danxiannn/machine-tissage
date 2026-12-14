@@ -17,8 +17,9 @@ function readHW() {
     ragV: $('hwRagV').value, ragH: $('hwRagH').value, join: $('hwJoin').checked,
     extV: { side: $('hwExtVSide').value, len: v('hwExtVLen') / 100 * (+$('H').value), rand: v('hwExtVRand') },   // 延伸长度 = 主体高度的 %
     extH: { side: $('hwExtHSide').value, len: v('hwExtHLen') / 100 * (+$('W').value), rand: v('hwExtHRand') },   // 延伸长度 = 主体宽度的 %
-    rect: handRect(), legacy: $('hwLegacy').checked,
-    mergeV: v('hwMergeV'), mergeH: $('hwMergeLink').checked ? v('hwMergeV') : v('hwMergeH'),
+    rect: handRect(), layout: $('hwLayout').value,
+    mergeV: Math.abs(v('hwMergeV')), mergeH: Math.abs($('hwMergeLink').checked ? v('hwMergeV') : v('hwMergeH')),
+    mergeSign: $('hwMergeLink').checked ? Math.sign(v('hwMergeV')) : 0,
     kind: $('hwKind').value, style: $('hwStyle').value, stripDir: $('hwStripDir').value, stripSrc: $('hwStripSrc').value };
   if (P.style === 'flat') { P.tone = 0; P.shadow = 0; P.grain = 0; }   // 平面：无明暗差异、无投影、无颗粒
   return P;
@@ -26,8 +27,10 @@ function readHW() {
 
 // 生成一组条：vertical = true 为竖条（沿 y 方向），否则为横条（沿 x 方向）
 // 和最早的版本一样：每根条各走各的（自己的弯曲和歪斜），所以相邻的条偶尔会互相碰到、穿过——这是接受的“手工感”。
-function makeStrips(n, vertical, seed, P, W, H, pulls) {
-  if (P.legacy) return makeStripsLegacy(n, vertical, seed, P, W, H, pulls);
+// 条的布局有两种：P.layout = 'center'（左右对称，从中心往两边排）或 'left'（从左往右依次排）。
+// 合并滑条：中间（或指定的那一根）越来越宽，其余越来越细，拉满时只剩一根占满。
+// 左右对称：原样使用 12-13-d 的算法（和你那个 gif 一样）
+function makeStrips1213(n, vertical, seed, P, W, H, pulls) {
   // 每根条的随机数只跟它“离中心第几根”有关（不是从左边数第几根），所以增减条数时，中间的条保持原样，新的条从中心往两边长出来
   const mk = (s, key) => { const r = mulberry32((Math.imul(s | 0, 2654435761) ^ (Math.imul(key, 40503) + Math.imul(key * key, 7919) + 12345)) | 0); r(); r(); r(); return r; };
   const R0 = P.rect, m = R0.m;                      // 编织区域（在实际画布里的位置）
@@ -102,31 +105,171 @@ function makeStrips(n, vertical, seed, P, W, H, pulls) {
 
 
 
-// 旧版（12-13 之前）的条形随机：每根条的随机数按“从左数第几根”取。只在打开旧工程、画面要和以前完全一样时使用。
-function makeStripsLegacy(n, vertical, seed, P, W, H, pulls) {
-  const R = mulberry32(seed), RS = mulberry32(P.hsSeed * 977 + (vertical ? 1 : 2)), RE = mulberry32(seed + 555);
+
+
+// 左右对称（新）：12-13-d 的排法，合并时以中心为轴对称地收拢
+function makeStripsSym(n, vertical, seed, P, W, H, pulls) {
+  // 每根条的随机数只跟它“离中心第几根”有关（不是从左边数第几根），所以增减条数时，中间的条保持原样，新的条从中心往两边长出来
+  const mk = (s, key) => { const r = mulberry32((Math.imul(s | 0, 2654435761) ^ (Math.imul(key, 40503) + Math.imul(key * key, 7919) + 12345)) | 0); r(); r(); r(); return r; };
+  const R0 = P.rect, m = R0.m;                      // 编织区域（在实际画布里的位置）
+  const u0 = vertical ? R0.x0 : R0.y0, u1 = vertical ? R0.x1 : R0.y1;      // 横跨方向的范围
+  const v0 = vertical ? R0.y0 : R0.x0, v1 = vertical ? R0.y1 : R0.x1;      // 沿条方向的编织范围
+  const keys = Array.from({ length: n }, (_, i) => 2 * i - (n - 1));       // 0 = 正中心那一根（奇数条）；偶数条时中心是两根之间的缝
+  const Rs = keys.map(k => mk(seed, k));
+  const ws = Rs.map(r => 1 + (r() - 0.5) * 2 * P.var);
+  const mg = vertical ? P.mergeV : P.mergeH;                  // 合并：越大，离中心越远的条越窄（带一点随机），拉满时只剩中间一根
+  // 合并：以中心为轴，左右完全对称。奇数条时，要么正中那根变宽，要么它两边的两根变宽、正中那根被挤成一条缝（由种子决定）；偶数条时，中间两根变宽，中间的缝越来越小
+  const jit = k => (mk(seed + 999, k)() - 0.5) * 2;
+  const odd = n % 2 === 1, mi = (n - 1) / 2;
+  const pref = vertical ? P.symV : P.symH;
+  const pairMode = !odd || (pref ? pref === 'p' : Math.max(0, jit(0) * 1.2) > (Math.max(0, 1 + jit(2) * 1.2) + Math.max(0, 1 + jit(-2) * 1.2)) / 2);
+  const win = odd ? (pairMode ? [mi - 1, mi + 1].filter(i => i >= 0 && i < n) : [mi]) : [n / 2 - 1, n / 2];
+  const dist = i => odd ? (pairMode ? (i === mi ? 1 : Math.abs(i - mi) - 1) : Math.abs(i - mi)) : (i < n / 2 ? n / 2 - 1 - i : i - n / 2);
+  if (vertical) P.winV = win; else P.winH = win;
+  if (mg > 0) {
+    const base = ws.slice();
+    for (let i = 0; i < n; i++) {
+      const sym = (base[i] + base[n - 1 - i]) / 2;                   // 宽度逐渐变成左右对称
+      ws[i] = base[i] + (sym - base[i]) * Math.min(1, mg * 2);
+      if (win.includes(i)) continue;
+      const js = (jit(keys[i]) + jit(-keys[i])) / 2;                // 左右一对用同一个随机，保持对称
+      ws[i] *= Math.exp(-Math.pow(mg, 1.6) * 14 * Math.max(0.4, dist(i) + js * 0.5) * 0.55);   // 前面慢慢收，后面加快
+    }
+  }
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const smEnd = ss(0.88, 1, mg), smTail = ss(0.7, 1, mg);       // 快拉满时：其余条缩到没有；缝隙、条头参差、延伸出去的部分也一起收掉，边缘不再留下另一张图
+  if (smEnd > 0) ws.forEach((_, i) => { if (!win.includes(i)) ws[i] *= Math.max(1e-6, 1 - smEnd); });
+  const gp = P.gap * (1 - mg), tailK = 1 - smTail;                  // 缝隙随着合并慢慢变小
+  const wsSum = ws.reduce((a, b) => a + b, 0);
+  const c = (u0 + u1) / 2, pitch = Math.max(1, (u1 - u0) - gp * (n - 1)) / n;
+  const left0s = new Array(n), wd = new Array(n);
+  const fillSide = (idxs, a, b) => {                // 在 [a, b] 里把这一侧的条排满（两侧各自铺满，所以整体始终以中心为轴）
+    if (!idxs.length) return;
+    const avail = Math.max(1, (b - a) - gp * (idxs.length - 1)), sum = idxs.reduce((s, i) => s + ws[i], 0);
+    let u = a;
+    for (const i of idxs) { wd[i] = avail * ws[i] / sum; left0s[i] = u; u += wd[i] + gp; }
+  };
+  const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
+  if (n % 2) {
+    const mi = (n - 1) / 2, wc = (pitch * n) * ws[mi] / wsSum;   // 中间那根占的比例
+    wd[mi] = wc; left0s[mi] = c - wc / 2;
+    fillSide(range(0, mi), u0, c - wc / 2 - gp);
+    fillSide(range(mi + 1, n), c + wc / 2 + gp, u1);
+  } else {
+    // 偶数条：中心是两根之间的缝。合并时缝按两侧权重和的比例挪开，这样最后总有一侧的那根占满整张
+    const sL = ws.slice(0, n / 2).reduce((a, b) => a + b, 0), sR = wsSum - sL;
+    const q = 1 + mg * 10, aL = Math.pow(sL, q), aR = Math.pow(sR, q);          // 指数让占优的一侧越来越占满
+    const bnd = c;                                                  // 对称：中线不动，两边的条往中间靠拢
+    fillSide(range(0, n / 2), u0, bnd - gp / 2);
+    fillSide(range(n / 2, n), bnd + gp / 2, u1);
+  }
+  const K = 14, vm = (v0 + v1) / 2;
+  const S = [];
+  for (let i = 0; i < n; i++) {
+    const R = Rs[i], RE = mk(seed + 555, keys[i]), RS = mk(P.hsSeed * 977 + (vertical ? 1 : 2), keys[i]);
+    const w = wd[i], left0 = left0s[i];
+    const pull = pulls[i] || 0;      // 被抽拉出去 / 缩回的距离
+    // 条头参差：可以选哪一端（默认两端）
+    const rr1 = R(), rr2 = R();
+    const E = vertical ? P.extV : P.extH, rs = vertical ? P.ragV : P.ragH, side = rs === 'ext' ? E.side : rs;
+    const t1 = (side === 'start' || side === 'both') ? m * P.rag * Math.pow(rr1, 1.5) * tailK : 0;
+    const t2 = (side === 'end' || side === 'both') ? m * P.rag * Math.pow(rr2, 1.5) * tailK : 0;
+    // 延伸出去的一段：横竖各自设置哪一端、多长、长度随不随机（0 = 全部一样长）
+    const e1 = RE(), e2 = RE();
+    const x1 = (E.side === 'start' || E.side === 'both') ? E.len * (1 - E.rand * e1) * tailK : 0;
+    const x2 = (E.side === 'end' || E.side === 'both') ? E.len * (1 - E.rand * e2) * tailK : 0;
+    const vs = v0 - t1 - x1, ve = v1 + t2 + x2;
+    const lam = 250 + R() * 300, ph = R() * T;
+    const tilt = Math.tan((R() - 0.5) * 2 * P.tilt * Math.PI / 180) * tailK, wob = P.wob * (0.4 + R() * 0.6) * tailK;   // 拉满时占满的那一根变成笔直的方块
+    const left = [], right = [];
+    for (let k = 0; k <= K; k++) {
+      const v = vs + (ve - vs) * k / K;
+      const d = wob * Math.sin(T * v / lam + ph) + tilt * (v - vm);
+      left.push([left0 + d, v + pull]); right.push([left0 + w + d, v + pull]);
+    }
+    // 内容打乱：沿着条滑动一段，或者换成旁边某根条的图像
+    const r1 = RS(), r2 = RS(), r3 = RS(), r4 = RS();
+    let along = P.follow ? pull : 0, across = 0;
+    if (r1 < P.hsP) along += (r2 * 2 - 1) * P.hsAmt * tailK;
+    if (r3 < P.hsSwap) across = (Math.floor(r4 * 7) - 3) * pitch * (tailK > 0.5 ? 1 : 0);
+    S.push({ thin: w < 0.6, left, right, tone: (R() - 0.5) * 2 * P.tone, idx: i, vertical, off: vertical ? [across, along] : [along, across] });
+  }
+  return S.map(st => ({ pts: st.left.concat(st.right.slice().reverse()).map(([a, b]) => vertical ? [a, b] : [b, a]),
+                        tone: st.tone, idx: st.idx, vertical: st.vertical, off: st.off, thin: st.thin }));
+}
+
+
+
+
+function makeStrips(n, vertical, seed, P, W, H, pulls) {
+  const center = P.layout !== 'left';
+  if (center) return makeStripsSym(n, vertical, seed, P, W, H, pulls);
+  const mk = (s, key) => { const r = mulberry32((Math.imul(s | 0, 2654435761) ^ (Math.imul(key, 40503) + Math.imul(key * key, 7919) + 12345)) | 0); r(); r(); r(); return r; };
+  const keys = Array.from({ length: n }, (_, i) => 2 * i - (n - 1));      // 离中心的位置：0 = 正中那根
   const R0 = P.rect, m = R0.m;
   const u0 = vertical ? R0.x0 : R0.y0, u1 = vertical ? R0.x1 : R0.y1;
   const v0 = vertical ? R0.y0 : R0.x0, v1 = vertical ? R0.y1 : R0.x1;
-  const ws = Array.from({ length: n }, () => 1 + (R() - 0.5) * 2 * P.var);
-  const sum = ws.reduce((a, b) => a + b, 0), avail = Math.max(1, (u1 - u0) - P.gap * (n - 1));
+  // 随机数：对称排法按“离中心第几根”取；从左排法按“从左数第几根”依次取
+  const Rl = mulberry32(seed), RSl = mulberry32(P.hsSeed * 977 + (vertical ? 1 : 2)), REl = mulberry32(seed + 555);
+  const Rs = center ? keys.map(k => mk(seed, k)) : null;
+  const ws = center ? Rs.map(r => 1 + (r() - 0.5) * 2 * P.var) : Array.from({ length: n }, () => 1 + (Rl() - 0.5) * 2 * P.var);
+  const mg = vertical ? P.mergeV : P.mergeH, dom = vertical ? P.domI : P.domJ;
+  let im = dom !== undefined ? dom : 0;
+  if (mg > 0) {                                                 // 合并：每根条随机分到一个“名次”，名次最高的那根越来越宽，其余按名次差被压细。宽的条散在各处，不是固定在中间
+    const sc = Array.from({ length: n }, (_, i) => mk(seed + 4242, keys[i])());
+    if (dom !== undefined) sc[dom] = 2;
+    const smax = Math.max(...sc), t = Math.pow(mg, 2.5) * 14;
+    im = sc.indexOf(smax);
+    for (let i = 0; i < n; i++) ws[i] *= (i === im) ? 1 : Math.exp(-t * (smax - sc[i]));
+  }
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const smEnd = ss(0.88, 1, mg), smTail = ss(0.7, 1, mg);        // 快拉满时：其余条缩到没有，缝隙、条头参差、延伸也一起收掉
+  if (vertical) P.survI = im; else P.survJ = im;                  // 拉满时留下的那根，给“正负决定留 A 还是 B”用
+  if (smEnd > 0) { ws.forEach((_, i) => { if (i !== im) ws[i] *= Math.max(1e-6, 1 - smEnd); }); }
+  const gp = P.gap * (1 - smEnd), tailK = 1 - smTail;
+  const wsSum = ws.reduce((a, b) => a + b, 0) || 1, Ltot = u1 - u0, c = (u0 + u1) / 2;
+  const avail = Math.max(1, Ltot - gp * (n - 1)), pitch = avail / n;
+  const left0s = new Array(n), wd = new Array(n);
+  if (!center) {
+    let u = u0;
+    for (let i = 0; i < n; i++) { wd[i] = avail * ws[i] / wsSum; left0s[i] = u; u += wd[i] + gp; }
+  } else {
+    const fillSide = (idxs, a, b) => {
+      if (!idxs.length) return;
+      const av = Math.max(1, (b - a) - gp * (idxs.length - 1)), sum = idxs.reduce((s, i) => s + ws[i], 0) || 1;
+      let u = a;
+      for (const i of idxs) { wd[i] = av * ws[i] / sum; left0s[i] = u; u += wd[i] + gp; }
+    };
+    const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
+    const odd = n % 2 === 1, mi = (n - 1) / 2;
+    const L = odd ? range(0, mi) : range(0, n / 2), Rr = odd ? range(mi + 1, n) : range(n / 2, n);
+    const sL = L.reduce((s, i) => s + ws[i], 0), sR = Rr.reduce((s, i) => s + ws[i], 0);
+    const q = 1 + mg * 10, aL = Math.pow(sL, q), aR = Math.pow(sR, q);       // 合并时中线往占优的一侧挪，占优的那根才能占满
+    let share = aL + aR > 1e-300 ? aL / (aL + aR) : 0.5;
+    if (odd) share = 0.5 + (share - 0.5) * (sL + sR) / ((sL + sR + ws[mi]) || 1);      // 正中那根占优时，中线不动
+    const bnd = c + Ltot * (share - 0.5) * (odd ? ss(0.8, 1, mg) : Math.min(1, mg * 3));      // 奇数条：只在快拉满时才挪中线（平时和 12-13-d 一样不动）
+    if (odd) {
+      const wc = avail * ws[mi] / wsSum;
+      wd[mi] = wc; left0s[mi] = bnd - wc / 2;
+      fillSide(L, u0, bnd - wc / 2 - gp); fillSide(Rr, bnd + wc / 2 + gp, u1);
+    } else { fillSide(L, u0, bnd - gp / 2); fillSide(Rr, bnd + gp / 2, u1); }
+  }
   const K = 14, vm = (v0 + v1) / 2;
-  let u = u0;
   const S = [];
   for (let i = 0; i < n; i++) {
-    const w = avail * ws[i] / sum, left0 = u;
-    u += w + P.gap;
-    const pull = pulls[i] || 0, pitch = avail / n;
+    const R = center ? Rs[i] : Rl, RE = center ? mk(seed + 555, keys[i]) : REl, RS = center ? mk(P.hsSeed * 977 + (vertical ? 1 : 2), keys[i]) : RSl;
+    const w = wd[i], left0 = left0s[i];
+    const pull = pulls[i] || 0;
     const rr1 = R(), rr2 = R();
     const E = vertical ? P.extV : P.extH, rs = vertical ? P.ragV : P.ragH, side = rs === 'ext' ? E.side : rs;
-    const t1 = (side === 'start' || side === 'both') ? m * P.rag * Math.pow(rr1, 1.5) : 0;
-    const t2 = (side === 'end' || side === 'both') ? m * P.rag * Math.pow(rr2, 1.5) : 0;
+    const t1 = (side === 'start' || side === 'both') ? m * P.rag * Math.pow(rr1, 1.5) * tailK : 0;
+    const t2 = (side === 'end' || side === 'both') ? m * P.rag * Math.pow(rr2, 1.5) * tailK : 0;
     const e1 = RE(), e2 = RE();
-    const x1 = (E.side === 'start' || E.side === 'both') ? E.len * (1 - E.rand * e1) : 0;
-    const x2 = (E.side === 'end' || E.side === 'both') ? E.len * (1 - E.rand * e2) : 0;
+    const x1 = (E.side === 'start' || E.side === 'both') ? E.len * (1 - E.rand * e1) * tailK : 0;
+    const x2 = (E.side === 'end' || E.side === 'both') ? E.len * (1 - E.rand * e2) * tailK : 0;
     const vs = v0 - t1 - x1, ve = v1 + t2 + x2;
     const lam = 250 + R() * 300, ph = R() * T;
-    const tilt = Math.tan((R() - 0.5) * 2 * P.tilt * Math.PI / 180), wob = P.wob * (0.4 + R() * 0.6);
+    const tilt = Math.tan((R() - 0.5) * 2 * P.tilt * Math.PI / 180) * tailK, wob = P.wob * (0.4 + R() * 0.6) * tailK;
     const left = [], right = [];
     for (let k = 0; k <= K; k++) {
       const v = vs + (ve - vs) * k / K;
@@ -137,10 +280,10 @@ function makeStripsLegacy(n, vertical, seed, P, W, H, pulls) {
     let along = P.follow ? pull : 0, across = 0;
     if (r1 < P.hsP) along += (r2 * 2 - 1) * P.hsAmt;
     if (r3 < P.hsSwap) across = (Math.floor(r4 * 7) - 3) * pitch;
-    S.push({ left, right, tone: (R() - 0.5) * 2 * P.tone, idx: i, vertical, off: vertical ? [across, along] : [along, across] });
+    S.push({ thin: w < 0.6, left, right, tone: (R() - 0.5) * 2 * P.tone, idx: i, vertical, off: vertical ? [across, along] : [along, across] });
   }
   return S.map(st => ({ pts: st.left.concat(st.right.slice().reverse()).map(([a, b]) => vertical ? [a, b] : [b, a]),
-                        tone: st.tone, idx: st.idx, vertical: st.vertical, off: st.off }));
+                        tone: st.tone, idx: st.idx, vertical: st.vertical, off: st.off, thin: st.thin }));
 }
 
 function polyPath(c, pts) {
@@ -241,6 +384,42 @@ function composeHand(s) {
   const newCanvas = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
   const base = c => { c.setTransform(k, 0, 0, k, 0, 0); c._k = k; return c; };
 
+  let topTab = null;                                                // 每个交叉点谁在上面（1 = 竖条 A 在上）
+  if (!onlyStrips) {
+    const useC = P.draft === 'imageC' && layers.C.img;           // 没导入 C 时先用平纹代替
+    const cTop = useC ? sampleC(P, W, H) : null;
+    const pat = (P.draft === 'random' || useC) ? null : (PATTERNS[P.draft] || PATTERNS.checker);
+    const R = mulberry32(P.seed + 7);
+    // 预设图案跟着 C 图层走：C 的位置 = 图案偏移，C 的缩放 = 图案缩放（和格子模式一致）
+    const pitchX = Math.max(1, (P.rect.x1 - P.rect.x0) / P.nW), pitchY = Math.max(1, (P.rect.y1 - P.rect.y0) / P.nH);
+    const sI = Math.round(layers.C.x / pitchX), sJ = Math.round(layers.C.y / pitchY), sc = Math.max(0.2, layers.C.scale);
+    const hx = Math.floor(P.nW / 2), hy = Math.floor(P.nH / 2);
+    topTab = new Uint8Array(P.nW * P.nH);
+    for (let i = 0; i < P.nW; i++) for (let j = 0; j < P.nH; j++)
+      topTab[j * P.nW + i] = ((cTop ? cTop[j * P.nW + i] === 1 : pat ? !!pat(Math.floor((i - hx - sI) / sc), Math.floor((j - hy - sJ) / sc)) : R() > 0.5) !== P.cInv) ? 1 : 0;   // 反相对所有织法都生效
+    // 合并滑条的正负：正 = 最后只剩 B，负 = 最后只剩 A。找离中心最近、上下关系对得上的那一对条
+    if (P.layout === 'left' && P.mergeSign && P.mergeV > 0 && P.nW > 0 && P.nH > 0) {
+      const want = P.mergeSign > 0 ? 0 : 1, ci = (P.nW - 1) / 2, cj = (P.nH - 1) / 2;
+      const cand = [];
+      for (let i = 0; i < P.nW; i++) for (let j = 0; j < P.nH; j++) if (topTab[j * P.nW + i] === want) cand.push([i, j]);
+      const best = cand.length ? cand[Math.floor(mulberry32(P.seed + 31337)() * cand.length)] : null;     // 在上下关系对得上的交叉点里，按种子随机挑一个
+      if (best) { P.domI = best[0]; P.domJ = best[1]; }
+    }
+  }
+
+  // 左右对称的合并：挑选中间变宽的是“正中一根”还是“两边两根”，让它们的交叉点本来就是要留下的那张图（正 = B，负 = A），这样合并时不用硬换上下
+  P.symV = P.symH = undefined; P.symForce = false;
+  if (!onlyStrips && P.layout !== 'left' && topTab && Math.max(P.mergeV, P.mergeH) > 0) {
+    const winOf = (n, m) => n % 2 ? (m === 'c' ? [(n - 1) / 2] : [(n - 3) / 2, (n + 1) / 2].filter(i => i >= 0 && i < n)) : [n / 2 - 1, n / 2];
+    const want = P.mergeSign > 0 ? 0 : P.mergeSign < 0 ? 1 : null;
+    const opts = [];
+    for (const mh of (P.nH % 2 ? ['p', 'c'] : ['p'])) for (const mv of (P.nW % 2 ? ['c', 'p'] : ['p'])) {      // 先试：横条两根、竖条正中一根（和 gif 一样）
+      const cr = []; winOf(P.nW, mv).forEach(i => winOf(P.nH, mh).forEach(j => cr.push(topTab[j * P.nW + i])));
+      const w = want === null ? cr[0] : want;
+      if (cr.length && cr.every(x => x === w)) opts.push([mv, mh]);
+    }
+    if (opts.length) { P.symV = opts[0][0]; P.symH = opts[0][1]; } else P.symForce = true;
+  }
   let warp, weft;                                                  // warp = 竖条，weft = 横条
   if (onlyStrips) {                                                // 只切条：只有一个方向
     const list = makeStrips(vert ? P.nW : P.nH, vert, P.seed, P, W, H, vert ? hwPull.v : hwPull.h);
@@ -249,6 +428,12 @@ function composeHand(s) {
     warp = makeStrips(P.nW, true, P.seed, P, W, H, hwPull.v);        // 竖条，来自 A
     weft = makeStrips(P.nH, false, P.seed + 101, P, W, H, hwPull.h); // 横条，来自 B
   }
+  if (!onlyStrips && P.layout !== 'left' && P.winV && P.winH && Math.max(P.mergeV, P.mergeH) >= 0.9 && P.symForce) {   // 找不到合适的组合时，才在最后统一：中间留下的几个交叉点统一成同一张图（正 = B，负 = A），拉满时才只剩一张图
+    const cr = []; P.winV.forEach(i => P.winH.forEach(j => cr.push(j * P.nW + i)));
+    const want = P.mergeSign > 0 ? 0 : P.mergeSign < 0 ? 1 : topTab[cr[0]];
+    cr.forEach(q => { topTab[q] = want; });
+  }
+  P.edgeK = 1 - Math.min(1, Math.max(0, (Math.max(P.mergeV, P.mergeH) - 0.88) / 0.12));
   hwGeom = { warp, weft };                                           // 给“抽拉”工具用
   // 每根条取自哪张图（只切条时可以 A、B 交替）
   const isA = st => onlyStrips ? (P.stripSrc === 'A' || (P.stripSrc === 'alt' && st.idx % 2 === 0)) : st.vertical;
@@ -259,21 +444,12 @@ function composeHand(s) {
   // ---- 编织：每个交叉点谁在上面 ----
   let mWarpAll = null, mWarp = null, mCross = null, topArr = null, bridges = null;
   if (!onlyStrips) {
-    const useC = P.draft === 'imageC' && layers.C.img;           // 没导入 C 时先用平纹代替
-    const cTop = useC ? sampleC(P, W, H) : null;
-    const pat = (P.draft === 'random' || useC) ? null : (PATTERNS[P.draft] || PATTERNS.checker);
-    const R = mulberry32(P.seed + 7);
-    // 预设图案跟着 C 图层走：C 的位置 = 图案偏移，C 的缩放 = 图案缩放（和格子模式一致）
-    const pitchX = Math.max(1, (P.rect.x1 - P.rect.x0) / P.nW), pitchY = Math.max(1, (P.rect.y1 - P.rect.y0) / P.nH);
-    const sI = Math.round(layers.C.x / pitchX), sJ = Math.round(layers.C.y / pitchY), sc = Math.max(0.2, layers.C.scale);
-    mWarpAll = newCanvas(); mCross = newCanvas(); topArr = new Uint8Array(P.nW * P.nH);
+    mWarpAll = newCanvas(); mCross = newCanvas(); topArr = topTab.slice();
     const ca = base(mWarpAll.getContext('2d')), cc = base(mCross.getContext('2d'));
     ca.fillStyle = '#000'; warp.forEach(st => { polyPath(ca, st.pts); ca.fill(); });
     cc.fillStyle = '#000';
-    const hx = Math.floor(P.nW / 2), hy = Math.floor(P.nH / 2);
     for (let i = 0; i < P.nW; i++) for (let j = 0; j < P.nH; j++) {
-      const warpTop = (cTop ? cTop[j * P.nW + i] === 1 : pat ? !!pat(Math.floor((i - hx - sI) / sc), Math.floor((j - hy - sJ) / sc)) : (P.legacy ? R() : rnd(i - hx, j - hy)) > 0.5) !== P.cInv;   // 反相对所有织法都生效
-      topArr[j * P.nW + i] = warpTop ? 1 : 0;
+      const warpTop = !!topTab[j * P.nW + i];
       if (warpTop) continue;
       cc.save(); polyPath(cc, weft[j].pts); cc.clip(); polyPath(cc, warp[i].pts); cc.fill(); cc.restore();
     }
@@ -351,7 +527,7 @@ function composeHand(s) {
       if (st.tone) { c.fillStyle = st.tone > 0 ? `rgba(255,255,255,${st.tone})` : `rgba(0,0,0,${-st.tone})`; c.fillRect(0, 0, w, h); }
       c.restore();
       base(c); polyPath(c, st.pts);
-      if (P.edge > 0) { c.lineWidth = P.style === 'flat' ? 1 : 1.2; c.strokeStyle = `rgba(0,0,0,${P.edge})`; c.stroke(); }     // 很细的切边线（可以调到 0）
+      if (P.edge > 0) { c.lineWidth = P.style === 'flat' ? 1 : 1.2; c.strokeStyle = `rgba(0,0,0,${P.edge * (P.edgeK === undefined ? 1 : P.edgeK)})`; c.stroke(); }     // 很细的切边线（可以调到 0）
     }
     return L;
   };

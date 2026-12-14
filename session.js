@@ -26,6 +26,7 @@ function sessionSave() {                                          // 每次记�
       for (const k in s.L) { const { img, ...rest } = s.L[k]; L[k] = rest; }
       localStorage.setItem(SESSION_KEY, JSON.stringify({ ver: 1, build: BUILD, savedAt: Date.now(),
         inputs: s.inputs, L, names: s.names, tile: s.tile, shapes: s.shapes, extra: s.extra }));
+      if (typeof projectData === 'function') localStorage.setItem('wm-last-project', JSON.stringify(projectData()));   // 连帧序列一起记（只记文件名和顺序）
     } catch (e) {}
   }, 500);
 }
@@ -56,6 +57,14 @@ function sessionCheck() {
   bar.hidden = false;
   $('restoreYes').onclick = async () => {
     bar.hidden = true;
+    let lp = null;
+    try { lp = JSON.parse(localStorage.getItem('wm-last-project') || 'null'); } catch (e) {}
+    if (lp && lp.seqs && Object.values(lp.seqs).some(Boolean) && typeof chooseFolder === 'function') {   // 有帧序列：按工程的方式恢复，自动去上次用过的文件夹里找素材
+      PROJ.data = lp; PROJ.map = new Map(); PROJ.triedSaved = false; PROJ.name = '';
+      sessionReady = true;
+      await chooseFolder();
+      return;
+    }
     try { await sessionRestore(saved); } catch (e) { console.error('restore failed', e); }
     sessionReady = true; sessionSave();
   };

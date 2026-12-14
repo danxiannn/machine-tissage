@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Weave Machine</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=12-14-l">
 </head>
 <body>
 <aside>
@@ -59,8 +59,8 @@
     <div class="gb">
       <button id="swapAB" type="button" data-zh="⇄ 互换AB">⇄ Swap A and B</button>
       <div class="row">
-        <label><span data-zh="宽 (px)">Width (px)</span> <input id="W" type="number" value="1600" min="100" max="8000"></label>
-        <label><span data-zh="高 (px)">Height (px)</span> <input id="H" type="number" value="1600" min="100" max="8000"></label>
+        <label><span data-zh="宽">Width (px)</span> <input id="W" type="number" value="1600" min="100" max="8000"></label>
+        <label><span data-zh="高">Height (px)</span> <input id="H" type="number" value="1600" min="100" max="8000"></label>
       </div>
       <div class="file"><span data-zh="图像 A">Layer A</span>
         <select class="src" data-k="A">
@@ -90,11 +90,11 @@
         <label id="angRowB" hidden><span data-zh="渐变角度">Gradient angle</span> <input id="angB" type="range" min="0" max="360" value="90"></label>
         <input id="fileB" type="file" accept="image/*,video/*,.gif" multiple hidden>
       </div>
-      <div class="file"><span data-zh="图像 C（图案来源）">Image C (pattern source)</span>
+      <div class="file"><span data-zh="图像 C">Image C (pattern source)</span>
         <div class="pickrow"><button type="button" class="pick" data-for="fileC" data-zh="选择文件">Choose files</button><span class="fname" id="nameC"></span></div>
         <input id="fileC" type="file" accept="image/*,video/*,.gif" multiple hidden>
       </div>
-      <div class="file"><span data-zh="背景底图（可选，垫在所有东西下面）">Background (optional, sits under everything)</span>
+      <div class="file"><span data-zh="背景底图">Background (optional, sits under everything)</span>
         <select class="src" data-k="D">
           <option value="none" data-zh="无">None</option>
           <option value="image" data-zh="图片">Image</option>
@@ -116,7 +116,7 @@
     <div class="gb">
       <p class="hint" data-zh="">Pick several images (sorted by file name), a GIF or a video with “Choose files” above to get a frame sequence. Every frame shows up in the filmstrip under the canvas, where you can select, drag to reorder, delete, duplicate or replace it. A, B and C can each have one; align them below.</p>
       <div class="row">
-        <label><span data-zh="总帧数（输出）">Output frames</span> <input id="tlCount" type="number" min="1" max="2000" step="1" value="24"></label>
+        <label><span data-zh="总帧数">Output frames</span> <input id="tlCount" type="number" min="1" max="2000" step="1" value="24"></label>
         <label><span data-zh="输出帧率">Output fps</span> <input id="tlFps" type="number" min="1" max="120" step="1" value="12"></label>
       </div>
       <p class="small" id="tlDur"></p>
@@ -125,7 +125,7 @@
         <p class="small" data-zh=""> ◆ = keyframe</p>
         <label><span data-zh="过渡方式">Interpolation</span>
           <select id="tlEase">
-            <option value="smooth" data-zh="平滑（先慢后快再慢）">Smooth (ease in-out)</option>
+            <option value="smooth" data-zh="平滑">Smooth (ease in-out)</option>
             <option value="linear" data-zh="匀速">Linear</option>
             <option value="in" data-zh="先慢后快">Ease in</option>
             <option value="out" data-zh="先快后慢">Ease out</option>
@@ -137,8 +137,8 @@
       <div class="vidpanel" id="vidPanel" hidden>
         <div class="sqhead"><b id="vidTitle"></b></div>
         <div class="row">
-          <label><span data-zh="从（秒）">From (s)</span> <input id="vidStart" type="number" min="0" step="0.1" value="0"></label>
-          <label><span data-zh="到（秒）">To (s)</span> <input id="vidEnd" type="number" min="0" step="0.1" value="1"></label>
+          <label><span data-zh="从">From (s)</span> <input id="vidStart" type="number" min="0" step="0.1" value="0"></label>
+          <label><span data-zh="到">To (s)</span> <input id="vidEnd" type="number" min="0" step="0.1" value="1"></label>
           <label><span data-zh="抽帧 fps">Extract fps</span> <input id="vidFps" type="number" min="0.5" max="60" step="0.5" value="12"></label>
         </div>
         <p class="small" id="vidInfo"></p>
@@ -151,13 +151,13 @@
         <div class="sqhead"><b>A</b> <span class="sqinfo" id="sqInfoA"></span> <button type="button" class="mini" id="sqClearA" data-zh="清除序列">Clear</button></div>
         <div class="row">
           <label><span data-zh="素材帧率">Source fps</span> <input id="sqFpsA" type="number" min="0.1" max="120" step="0.1" value="12"></label>
-          <label><span data-zh="延后开始（帧）">Delay (frames)</span> <input id="sqOffA" type="number" min="-2000" max="2000" step="1" value="0"></label>
+          <label><span data-zh="延后开始">Delay (frames)</span> <input id="sqOffA" type="number" min="-2000" max="2000" step="1" value="0"></label>
         </div>
         <div class="row">
           <label><span data-zh="从素材第几帧开始">Start at source frame</span> <input id="sqInA" type="number" min="1" step="1" value="1"></label>
-          <label><span data-zh="到第几帧结束（空 = 到最后）">End at frame (blank = last)</span> <input id="sqOutA" type="number" min="1" step="1" placeholder="last"></label>
+          <label><span data-zh="到第几帧结束">End at frame (blank = last)</span> <input id="sqOutA" type="number" min="1" step="1" placeholder="last"></label>
         </div>
-        <label><span data-zh="开始之前（延后的那几帧）">Before it starts (during the delay)</span>
+        <label><span data-zh="开始之前">Before it starts (during the delay)</span>
           <select id="sqPreA"><option value="hold" data-zh="显示第一帧">Show the first frame</option><option value="none" data-zh="什么都不显示">Show nothing</option></select>
         </label>
         <p class="small warn" id="sqWarnA"></p>
@@ -174,13 +174,13 @@
         <div class="sqhead"><b>B</b> <span class="sqinfo" id="sqInfoB"></span> <button type="button" class="mini" id="sqClearB" data-zh="清除序列">Clear</button></div>
         <div class="row">
           <label><span data-zh="素材帧率">Source fps</span> <input id="sqFpsB" type="number" min="0.1" max="120" step="0.1" value="12"></label>
-          <label><span data-zh="延后开始（帧）">Delay (frames)</span> <input id="sqOffB" type="number" min="-2000" max="2000" step="1" value="0"></label>
+          <label><span data-zh="延后开始">Delay (frames)</span> <input id="sqOffB" type="number" min="-2000" max="2000" step="1" value="0"></label>
         </div>
         <div class="row">
           <label><span data-zh="从素材第几帧开始">Start at source frame</span> <input id="sqInB" type="number" min="1" step="1" value="1"></label>
-          <label><span data-zh="到第几帧结束（空 = 到最后）">End at frame (blank = last)</span> <input id="sqOutB" type="number" min="1" step="1" placeholder="last"></label>
+          <label><span data-zh="到第几帧结束">End at frame (blank = last)</span> <input id="sqOutB" type="number" min="1" step="1" placeholder="last"></label>
         </div>
-        <label><span data-zh="开始之前（延后的那几帧）">Before it starts (during the delay)</span>
+        <label><span data-zh="开始之前">Before it starts (during the delay)</span>
           <select id="sqPreB"><option value="hold" data-zh="显示第一帧">Show the first frame</option><option value="none" data-zh="什么都不显示">Show nothing</option></select>
         </label>
         <p class="small warn" id="sqWarnB"></p>
@@ -197,13 +197,13 @@
         <div class="sqhead"><b>C</b> <span class="sqinfo" id="sqInfoC"></span> <button type="button" class="mini" id="sqClearC" data-zh="清除序列">Clear</button></div>
         <div class="row">
           <label><span data-zh="素材帧率">Source fps</span> <input id="sqFpsC" type="number" min="0.1" max="120" step="0.1" value="12"></label>
-          <label><span data-zh="延后开始（帧）">Delay (frames)</span> <input id="sqOffC" type="number" min="-2000" max="2000" step="1" value="0"></label>
+          <label><span data-zh="延后开始">Delay (frames)</span> <input id="sqOffC" type="number" min="-2000" max="2000" step="1" value="0"></label>
         </div>
         <div class="row">
           <label><span data-zh="从素材第几帧开始">Start at source frame</span> <input id="sqInC" type="number" min="1" step="1" value="1"></label>
-          <label><span data-zh="到第几帧结束（空 = 到最后）">End at frame (blank = last)</span> <input id="sqOutC" type="number" min="1" step="1" placeholder="last"></label>
+          <label><span data-zh="到第几帧结束">End at frame (blank = last)</span> <input id="sqOutC" type="number" min="1" step="1" placeholder="last"></label>
         </div>
-        <label><span data-zh="开始之前（延后的那几帧）">Before it starts (during the delay)</span>
+        <label><span data-zh="开始之前">Before it starts (during the delay)</span>
           <select id="sqPreC"><option value="hold" data-zh="显示第一帧">Show the first frame</option><option value="none" data-zh="什么都不显示">Show nothing</option></select>
         </label>
         <p class="small warn" id="sqWarnC"></p>
@@ -221,8 +221,8 @@
           <label><span data-zh="导出从第几帧">Export from frame</span> <input id="tlFrom" type="number" min="1" step="1" placeholder="1"></label>
           <label><span data-zh="到第几帧">to frame</span> <input id="tlTo" type="number" min="1" step="1" placeholder="all"></label>
         </div>
-        <div class="row"><button type="button" id="tlExport" class="primary" data-zh="导出逐帧 PNG（.zip）">Export frames (PNG .zip)</button><button type="button" id="tlExportStop" hidden data-zh="停止">Stop</button></div>
-        <p class="small" data-zh="使用顶部的导出倍率（1x / 2x / 4x）。">Uses the export scale at the top (1x / 2x / 4x).</p>
+        <div class="row"><button type="button" id="tlExport" class="primary" data-zh="导出逐帧 PNG">Export frames (PNG .zip)</button><button type="button" id="tlExportStop" hidden data-zh="停止">Stop</button></div>
+        <p class="small" data-zh="使用顶部的导出倍率。">Uses the export scale at the top (1x / 2x / 4x).</p>
         <p class="small" id="tlMsg"></p>
       </div>
     </div>
@@ -238,17 +238,17 @@
       <div class="kfbox" id="lyKfBox">
         <div class="row"><button id="lyKey" type="button" data-zh="◇ 记录当前帧图层的位置和缩放">◇ Key this layer's position &amp; scale here</button></div>
         <label><span data-zh="两个关键帧之间">Between keyframes</span>
-          <select id="lyHold"><option value="hold" data-zh="保持不变（一组一组）">Hold (group by group)</option><option value="smooth" data-zh="平滑过渡">Smooth</option></select></label>
+          <select id="lyHold"><option value="hold" data-zh="保持不变">Hold (group by group)</option><option value="smooth" data-zh="平滑过渡">Smooth</option></select></label>
         <p class="small" id="lyInfo"></p>
       </div>
       <p class="hint" data-zh="拖动画布移动当前图层。">Drag the canvas to move the selected layer.</p>
 
       <details class="sub" id="adjBox">
-        <summary data-zh="图像调整（作用于选中的图层）">Image adjustments (for the selected layer)</summary>
+        <summary data-zh="图像调整">Image adjustments (for the selected layer)</summary>
         <button id="adjReset" type="button" class="mini" data-zh="重置这个图层的调整">Reset this layer's adjustments</button>
       <label class="check"><input type="checkbox" data-adj="gray"> <span data-zh="黑白">Grayscale</span></label>
       <label class="check"><input type="checkbox" data-adj="inv"> <span data-zh="色彩反相">Invert colors</span></label>
-      <label class="check"><input type="checkbox" data-adj="duo"> <span data-zh="双色调（暗部 → 亮部）">Duotone (shadows → highlights)</span></label>
+      <label class="check"><input type="checkbox" data-adj="duo"> <span data-zh="双色调">Duotone (shadows → highlights)</span></label>
       <div class="pickrow"><input type="color" data-adj="d1" value="#1b2a1f"><input type="color" data-adj="d2" value="#e8e2c8"></div>
       </details>
     </div>
@@ -256,7 +256,7 @@
 
   <!-- ============ 格子模式：蒙版 ============ -->
   <details class="grp" id="g-mask" data-modes="grid" open>
-    <summary data-zh="蒙版（图案）">Mask (pattern)</summary>
+    <summary data-zh="蒙版">Mask (pattern)</summary>
     <div class="gb">
       <label><span data-zh="算法">Algorithm</span>
         <select id="algo">
@@ -268,8 +268,8 @@
             <option value="patD" data-zh="斜条纹">Diagonal stripes</option>
             <option value="patHerring" data-zh="人字纹">Herringbone</option>
             <option value="patDiamond" data-zh="菱形">Diamonds</option>
-            <option value="patBars" data-zh="长条棋盘（1×6）">Tall bars (1×6 checker)</option>
-            <option value="patCustom" data-zh="自定义图案（自己画）">Custom tile (draw it)</option>
+            <option value="patBars" data-zh="长条棋盘">Tall bars (1×6 checker)</option>
+            <option value="patCustom" data-zh="自定义图案">Custom tile (draw it)</option>
           </optgroup>
           <optgroup label="Dither (uses C)" data-zh-label="抖动（使用 C）">
             <option value="threshold">Threshold</option>
@@ -291,11 +291,11 @@
           <option value="circle" data-zh="圆">Circle</option>
         </select>
       </label>
-      <label><span data-zh="格子大小（从中心扩散）">Cell size (grows from center)</span> <input id="cell" type="range" min="4" max="200" step="1" value="40"></label>
+      <label><span data-zh="格子大小">Cell size (grows from center)</span> <input id="cell" type="range" min="4" max="200" step="1" value="40"></label>
       <label><span>Threshold</span> <input id="thr" type="range" min="0" max="1" step="0.01" value="0.5"></label>
       <label><span data-zh="预模糊 C">Blur C before dithering</span> <input id="cblur" type="range" min="0" max="60" step="1" value="0"></label>
       <label><span data-zh="边缘柔化">Edge softness</span> <input id="soft" type="range" min="0" max="40" step="1" value="0"></label>
-      <label class="check"><input id="inv" type="checkbox"> <span data-zh="反相（正 / 负型）">Invert (positive / negative)</span></label>
+      <label class="check"><input id="inv" type="checkbox"> <span data-zh="反相">Invert (positive / negative)</span></label>
       <label class="check"><input id="showMask" type="checkbox"> <span data-zh="只看蒙版">Show mask only</span></label>
     </div>
   </details>
@@ -307,8 +307,8 @@
       <p class="hint" data-zh="竖条 = A, 横条 = B。织法图案和格子模式共用。">Vertical strips = A, horizontal = B. The weave patterns are shared with the grid mode.</p>
       <label><span data-zh="结构">Structure</span>
         <select id="hwKind">
-          <option value="weave" data-zh="编织（竖条 × 横条）">Weave (vertical × horizontal)</option>
-          <option value="strips" data-zh="只切条（单方向）">Strips only (one direction)</option>
+          <option value="weave" data-zh="编织">Weave (vertical × horizontal)</option>
+          <option value="strips" data-zh="只切条">Strips only (one direction)</option>
         </select>
       </label>
       <div id="hwStripBox" hidden>
@@ -316,22 +316,22 @@
           <select id="hwStripDir"><option value="v" data-zh="竖条">Vertical</option><option value="h" data-zh="横条">Horizontal</option></select>
         </label>
         <label><span data-zh="条的图像来源">Strips come from</span>
-          <select id="hwStripSrc"><option value="alt" data-zh="A 和 B 交替（一根 A 一根 B）">A and B alternating</option><option value="A" data-zh="只用 A">A only</option><option value="B" data-zh="只用 B">B only</option></select>
+          <select id="hwStripSrc"><option value="alt" data-zh="A 和 B 交替">A and B alternating</option><option value="A" data-zh="只用 A">A only</option><option value="B" data-zh="只用 B">B only</option></select>
         </label>
-        <p class="hint" data-zh="条的数量用下面的「竖条数量」或「横条数量」（取决于方向）。">The number of strips is the "Vertical strips" or "Horizontal strips" field below, depending on the direction.</p>
+        <p class="hint" data-zh="条的数量用下面的「竖条数量」或「横条数量」。">The number of strips is the "Vertical strips" or "Horizontal strips" field below, depending on the direction.</p>
       </div>
       <div id="hwWeaveBox">
-        <label><span data-zh="织法（上下压叠）">Weave (over / under)</span>
+        <label><span data-zh="织法">Weave (over / under)</span>
           <select id="hwDraft">
-            <option value="checker" data-zh="平纹（一上一下）">Plain (over-under)</option>
+            <option value="checker" data-zh="平纹">Plain (over-under)</option>
             <option value="pat2" data-zh="方平 2×2">Basket 2×2</option>
             <option value="patD" data-zh="斜纹">Twill</option>
             <option value="patHerring" data-zh="人字纹">Herringbone</option>
             <option value="patDiamond" data-zh="菱形">Diamonds</option>
-            <option value="patBars" data-zh="长条棋盘（1×6）">Tall bars (1×6 checker)</option>
+            <option value="patBars" data-zh="长条棋盘">Tall bars (1×6 checker)</option>
             <option value="patCustom" data-zh="自定义图案">Custom tile (draw it)</option>
             <option value="random" data-zh="随机">Random</option>
-            <option value="imageC" data-zh="用图像 C 决定（位图织法）">From image C (bitmap)</option>
+            <option value="imageC" data-zh="用图像 C 决定">From image C (bitmap)</option>
           </select>
         </label>
         <label class="check"><input id="hwCInv" type="checkbox"> <span data-zh="反相蒙版">Invert mask C</span></label>
@@ -346,27 +346,28 @@
             </select>
           </label>
           <label><span>Threshold</span> <input id="hwCThr" type="range" min="0" max="1" step="0.01" value="0.5"></label>
-          <p class="hint" data-zh="先导入图像 C。亮 = 竖条（A）压上，暗 = 横条（B）压上。">Import image C first. bright = A on top, dark = B on top.</p>
+          <p class="hint" data-zh="先导入图像 C。亮 = 竖条压上，暗 = 横条压上。">Import image C first. bright = A on top, dark = B on top.</p>
         </div>
       </div>
-      <label class="check"><input id="hwJoin" type="checkbox"> <span data-zh="相邻且同组的条连成整块（去掉缝隙）">Join neighbouring crossings of the same strip into one block</span></label>
+      <label class="check"><input id="hwJoin" type="checkbox"> <span data-zh="相邻且同组的条连成整块">Join neighbouring crossings of the same strip into one block</span></label>
       <div class="row">
         <label><span data-zh="竖条数量">Vertical strips</span> <input id="hwNW" type="number" min="1" max="60" value="16"></label>
         <label><span data-zh="横条数量">Horizontal strips</span> <input id="hwNH" type="number" min="1" max="60" value="18"></label>
       </div>
-      <label><span data-zh="合并·竖条">Merge · vertical (0 = even, max = centre fills)</span> <input id="hwMergeV" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label><span data-zh="条的排法">Strip layout</span>
+        <select id="hwLayout"><option value="center" data-zh="左右对称">Symmetric from centre</option><option value="left" data-zh="从左排起">Left to right</option></select>
+      </label>
+      <label><span data-zh="合并·竖条">Merge · vertical</span> <input id="hwMergeV" type="range" min="-1" max="1" step="0.01" value="0"></label>
       <label><span data-zh="合并·横条">Merge · horizontal</span> <input id="hwMergeH" type="range" min="0" max="1" step="0.01" value="0"></label>
       <label class="check"><input id="hwMergeLink" type="checkbox" checked> <span data-zh="横竖一起合并">Merge both together (horizontal follows vertical)</span></label>
-      <p class="hint" data-zh=""></p>
-      <label class="check"><input id="hwLegacy" type="checkbox"> <span data-zh="沿用旧版的条形随机">Old strip randomness</span></label>
       <label><span data-zh="风格">Style</span>
         <select id="hwStyle">
           <option value="flat" data-zh="平面">Flat</option>
-          <option value="real" data-zh="拟真（投影、颗粒、明暗差异）">Realistic (shadows, grain, tone)</option>
+          <option value="real" data-zh="拟真">Realistic (shadows, grain, tone)</option>
         </select>
       </label>  
-      <button id="hwTidy" type="button" data-zh="✨ 整齐预设（关掉所有随机性）">✨ Tidy preset (turn all randomness off)</button>
-      <label class="check"><input id="hwShowMask" type="checkbox"> <span data-zh="只看蒙版（黑 = A 压上，灰 = B）">Show mask only (black = A on top, gray = B)</span></label>
+      <button id="hwTidy" type="button" data-zh="✨ 整齐预设">✨ Tidy preset (turn all randomness off)</button>
+      <label class="check"><input id="hwShowMask" type="checkbox"> <span data-zh="只看蒙版">Show mask only (black = A on top, gray = B)</span></label>
     </div>
   </details>
 
@@ -403,22 +404,22 @@
     <summary data-zh="条的形状与随机性">Strip shape &amp; randomness</summary>
     <div class="gb">
       <label><span data-zh="宽度不均">Width variation</span> <input id="hwVar" type="range" min="0" max="0.8" step="0.01" value="0.35"></label>
-      <label><span data-zh="条间缝隙 (px)">Gap between strips (px)</span> <input id="hwGap" type="range" min="0" max="20" step="0.5" value="2"></label>
-      <label><span data-zh="边距（主体的 %）">Margin (% of the body)</span> <input id="hwMargin" type="range" min="0" max="25" step="0.5" value="12"></label>
+      <label><span data-zh="条间缝隙">Gap between strips (px)</span> <input id="hwGap" type="range" min="0" max="20" step="0.5" value="2"></label>
+      <label><span data-zh="边距">Margin (% of the body)</span> <input id="hwMargin" type="range" min="0" max="25" step="0.5" value="12"></label>
 
-      <div class="subhead"><span data-zh="每根条的随机（手工感）">Per-strip randomness (hand-made feel)</span></div>
-      <label><span data-zh="弯曲抖动 (px)">Wobble (px)</span> <input id="hwWob" type="range" min="0" max="40" step="0.5" value="4"></label>
-      <label><span data-zh="歪斜 (°)">Tilt (°)</span> <input id="hwTilt" type="range" min="0" max="12" step="0.1" value="0.7"></label>
-      <label><span data-zh="条头参差程度（全局）">Ragged ends amount (global)</span> <input id="hwRag" type="range" min="0" max="1" step="0.01" value="0.85"></label>
+      <div class="subhead"><span data-zh="每根条的随机">Per-strip randomness (hand-made feel)</span></div>
+      <label><span data-zh="弯曲抖动">Wobble (px)</span> <input id="hwWob" type="range" min="0" max="40" step="0.5" value="4"></label>
+      <label><span data-zh="歪斜">Tilt (°)</span> <input id="hwTilt" type="range" min="0" max="12" step="0.1" value="0.7"></label>
+      <label><span data-zh="条头参差程度">Ragged ends amount (global)</span> <input id="hwRag" type="range" min="0" max="1" step="0.01" value="0.85"></label>
       <label><span data-zh="竖条：哪一端参差">Vertical strips: ragged at</span>
-        <select id="hwRagV"><option value="none" data-zh="不参差">None</option><option value="start" data-zh="上端">Top</option><option value="end" data-zh="下端">Bottom</option><option value="both" data-zh="两端（默认）" selected>Both ends (default)</option><option value="ext" data-zh="和延伸同一端">Same end as the overhang</option></select>
+        <select id="hwRagV"><option value="none" data-zh="不参差">None</option><option value="start" data-zh="上端">Top</option><option value="end" data-zh="下端">Bottom</option><option value="both" data-zh="两端" selected>Both ends (default)</option><option value="ext" data-zh="和延伸同一端">Same end as the overhang</option></select>
       </label>
       <label><span data-zh="横条：哪一端参差">Horizontal strips: ragged at</span>
-        <select id="hwRagH"><option value="none" data-zh="不参差">None</option><option value="start" data-zh="左端">Left</option><option value="end" data-zh="右端">Right</option><option value="both" data-zh="两端（默认）" selected>Both ends (default)</option><option value="ext" data-zh="和延伸同一端">Same end as the overhang</option></select>
+        <select id="hwRagH"><option value="none" data-zh="不参差">None</option><option value="start" data-zh="左端">Left</option><option value="end" data-zh="右端">Right</option><option value="both" data-zh="两端" selected>Both ends (default)</option><option value="ext" data-zh="和延伸同一端">Same end as the overhang</option></select>
       </label>
       <div class="row colorrow">
         <label><span data-zh="随机种子">Seed</span> <input id="hwSeed" type="number" min="1" max="99999" value="7"></label>
-        <button id="hwShuffle" type="button" data-zh="🎲 重新随机（条的形状）">🎲 Reshuffle (strip shapes)</button>
+        <button id="hwShuffle" type="button" data-zh="🎲 重新随机">🎲 Reshuffle (strip shapes)</button>
       </div>
     </div>
   </details>
@@ -428,7 +429,7 @@
     <div class="gb">
       <label><span data-zh="每根条的内容">What each strip shows</span>
         <select id="hwFill">
-          <option value="image" data-zh="图像（A / B）">Images (A / B)</option>
+          <option value="image" data-zh="图像">Images (A / B)</option>
           <option value="avg" data-zh="纯色：取这根条下面那块图像的平均色">Solid: average color of the image under each strip</option>
           <option value="palette" data-zh="纯色：从图像提取的调色板里分配">Solid: assigned from a palette taken from the images</option>
           <option value="custom" data-zh="纯色：用粘贴的颜色列表">Solid: from the color list I paste</option>
@@ -437,10 +438,10 @@
       <div id="hwColorBox" hidden>
         <label id="hwPalRow" hidden><span data-zh="调色板颜色数">Palette size</span> <input id="hwPalK" type="range" min="2" max="16" step="1" value="6"></label>
         <div id="hwPalWrap" hidden>
-          <label><span data-zh="粘贴颜色列表（#xxxxxx，用空格、逗号或换行隔开）">Paste a color list (#xxxxxx, separated by spaces, commas or new lines)</span>
+          <label><span data-zh="粘贴颜色列表">Paste a color list (#xxxxxx, separated by spaces, commas or new lines)</span>
             <textarea id="hwPalText" rows="3" placeholder="#f26b21 #1f77b4 #2ca02c"></textarea></label>
         </div>
-        <p class="hint" data-zh="选中条：点击下面的色块，或用画布左边工具栏的「选色」工具点画布上的条（Shift = 多选，Alt + 点击 = 选中压在下面的那根）。换色用画布上方的取色面板。">Select strips: click a swatch below, or use the "Color" tool in the toolbar left of the canvas and click strips on the canvas (Shift = several, Alt + click = the strip underneath). Change the color with the color field above the canvas.</p>
+        <p class="hint" data-zh="点色块，或用「选色」工具点画布上的条。">Select strips: click a swatch below, or use the "Color" tool in the toolbar left of the canvas and click strips on the canvas (Shift = several, Alt + click = the strip underneath). Change the color with the color field above the canvas.</p>
         <span class="small" data-zh="竖条">Vertical strips</span>
         <div class="swatches" id="hwSwV"></div>
         <span class="small" data-zh="横条">Horizontal strips</span>
@@ -458,18 +459,18 @@
   <details class="grp" id="hwOverhang" data-modes="hand" hidden>
     <summary data-zh="延伸出去的一段与画布大小">Overhang &amp; canvas size</summary>
     <div class="gb">
-      <label class="check"><input id="hwGrow" type="checkbox" checked> <span data-zh="画布跟着延伸变大（宽 / 高 = 编织主体的大小）">Grow the canvas to fit the overhang (Width / Height = the woven body)</span></label>
+      <label class="check"><input id="hwGrow" type="checkbox" checked> <span data-zh="画布跟着延伸变大">Grow the canvas to fit the overhang (Width / Height = the woven body)</span></label>
       <p class="small" id="hwSizeInfo"></p>
       <label><span data-zh="竖条：哪一端延伸">Vertical strips: which end</span>
         <select id="hwExtVSide"><option value="none" data-zh="不延伸">None</option><option value="start" data-zh="上端">Top</option><option value="end" data-zh="下端">Bottom</option><option value="both" data-zh="两端">Both ends</option></select>
       </label>
-      <label><span data-zh="竖条：延伸长度（占画布高度的 %）">Vertical: overhang length (% of the canvas height)</span> <input id="hwExtVLen" type="range" min="0" max="100" step="0.5" value="0"></label>
-      <label><span data-zh="竖条：长度的随机程度（0 = 全部一样长）">Vertical: length randomness (0 = all equal)</span> <input id="hwExtVRand" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label><span data-zh="竖条：延伸长度">Vertical: overhang length (% of the canvas height)</span> <input id="hwExtVLen" type="range" min="0" max="100" step="0.5" value="0"></label>
+      <label><span data-zh="竖条：长度的随机程度">Vertical: length randomness (0 = all equal)</span> <input id="hwExtVRand" type="range" min="0" max="1" step="0.01" value="0"></label>
       <label><span data-zh="横条：哪一端延伸">Horizontal strips: which end</span>
         <select id="hwExtHSide"><option value="none" data-zh="不延伸">None</option><option value="start" data-zh="左端">Left</option><option value="end" data-zh="右端">Right</option><option value="both" data-zh="两端">Both ends</option></select>
       </label>
-      <label><span data-zh="横条：延伸长度（占画布宽度的 %）">Horizontal: overhang length (% of the canvas width)</span> <input id="hwExtHLen" type="range" min="0" max="100" step="0.5" value="0"></label>
-      <label><span data-zh="横条：长度的随机程度（0 = 全部一样长）">Horizontal: length randomness (0 = all equal)</span> <input id="hwExtHRand" type="range" min="0" max="1" step="0.01" value="0"></label>
+      <label><span data-zh="横条：延伸长度">Horizontal: overhang length (% of the canvas width)</span> <input id="hwExtHLen" type="range" min="0" max="100" step="0.5" value="0"></label>
+      <label><span data-zh="横条：长度的随机程度">Horizontal: length randomness (0 = all equal)</span> <input id="hwExtHRand" type="range" min="0" max="1" step="0.01" value="0"></label>
     </div>
   </details>
 
@@ -477,7 +478,7 @@
     <summary data-zh="打乱与抽拉">Shuffle &amp; pull</summary>
     <div class="gb">
       <label><span data-zh="条上图像滑动的概率">Chance a strip's image slides</span> <input id="hsP" type="range" min="0" max="1" step="0.01" value="0.25"></label>
-      <label><span data-zh="滑动最大距离 (px)">Max slide (px)</span> <input id="hsAmt" type="range" min="0" max="400" step="1" value="60"></label>
+      <label><span data-zh="滑动最大距离">Max slide (px)</span> <input id="hsAmt" type="range" min="0" max="400" step="1" value="60"></label>
       <label><span data-zh="条之间互换图像的概率">Chance strips swap images</span> <input id="hsSwap" type="range" min="0" max="1" step="0.01" value="0.1"></label>
       <div class="row colorrow">
         <label><span data-zh="打乱种子">Shuffle seed</span> <input id="hsSeed" type="number" min="1" max="99999" value="3"></label>
@@ -485,7 +486,7 @@
       </div>
       <label class="check"><input id="hwFollow" type="checkbox" checked> <span data-zh="抽拉时图像跟着条一起移动">Image follows the strip when pulled</span></label>
       <button id="hwPullReset" type="button" data-zh="清除所有抽拉">Reset all pulls</button>
-      <p class="hint" data-zh="抽拉：用画布左边工具栏的「抽拉」工具，竖着拖竖条、横着拖横条。">Pull: use the "Pull" tool in the toolbar left of the canvas; drag vertically to pull a vertical strip, horizontally for a horizontal strip.</p>
+      <p class="hint" data-zh="用「抽拉」工具。竖着拖竖条，横着拖横条。">Pull: use the "Pull" tool in the toolbar left of the canvas; drag vertically to pull a vertical strip, horizontally for a horizontal strip.</p>
     </div>
   </details>
 
@@ -494,21 +495,21 @@
     <div class="gb">
       <div class="row colorrow">
         <label><span data-zh="底纸颜色">Paper color</span> <input id="hwPaper" type="color" value="#f4f1ea"></label>
-        <label><input id="hwPaperClear" type="checkbox"> <span data-zh="透明底纸（导出的 PNG 背景透明，缝隙处透出下面）">Transparent paper (exported PNG has a transparent background)</span></label>
+        <label><input id="hwPaperClear" type="checkbox"> <span data-zh="透明底纸">Transparent paper (exported PNG has a transparent background)</span></label>
       </div>
-      <label><span data-zh="切边线（条的边缘那圈细线，0 = 没有）">Edge lines (thin outline around each strip, 0 = none)</span> <input id="hwEdge" type="range" min="0" max="1" step="0.01" value="0.25"></label>
+      <label><span data-zh="切边线">Edge lines (thin outline around each strip, 0 = none)</span> <input id="hwEdge" type="range" min="0" max="1" step="0.01" value="0.25"></label>
       <div id="hwRealBox" hidden>
         <label><span data-zh="每条明暗差异">Tone variation</span> <input id="hwTone" type="range" min="0" max="0.25" step="0.005" value="0.07"></label>
         <label><span data-zh="投影强度">Shadow strength</span> <input id="hwShadow" type="range" min="0" max="1" step="0.01" value="0.55"></label>
-        <label><span data-zh="投影柔和度 (px)">Shadow softness (px)</span> <input id="hwSoft" type="range" min="1" max="30" step="0.5" value="6"></label>
+        <label><span data-zh="投影柔和度">Shadow softness (px)</span> <input id="hwSoft" type="range" min="1" max="30" step="0.5" value="6"></label>
         <label><span data-zh="纸张颗粒">Paper grain</span> <input id="hwGrain" type="range" min="0" max="1" step="0.01" value="0.35"></label>
       </div>
-      <p class="hint" data-zh="投影、颗粒、明暗差异只有在「风格」选了「拟真」时才会出现。">Shadows, grain and tone variation only appear when "Style" is set to Realistic.</p>
+      <p class="hint" data-zh="风格选「拟真」才有这些效果。">Shadows, grain and tone variation only appear when "Style" is set to Realistic.</p>
     </div>
   </details>
 
   <details class="grp" id="hwOutside" data-modes="hand" hidden>
-    <summary data-zh="区域之外（切缝）">Outside the region (slits)</summary>
+    <summary data-zh="区域之外">Outside the region (slits)</summary>
     <div class="gb">
       <div class="tabs">
         <label><input type="radio" name="slit" value="keep" checked><span data-zh="保留切缝">Keep slits</span></label>
@@ -516,19 +517,19 @@
       </div>
       <label><span data-zh="切缝方向">Slit direction</span>
         <select id="hwSlitDir">
-          <option value="h" data-zh="横向（切横条）">Horizontal</option>
-          <option value="v" data-zh="纵向（切竖条）">Vertical</option>
+          <option value="h" data-zh="横向">Horizontal</option>
+          <option value="v" data-zh="纵向">Vertical</option>
           <option value="both" data-zh="两个方向">Both</option>
         </select>
       </label>
-      <label><span data-zh="切缝粗细 (px)">Slit width (px)</span> <input id="hwSlitW" type="range" min="0.5" max="8" step="0.1" value="1.4"></label>
-      <p class="hint" data-zh="画出「蒙版区域」后，编织只出现在区域里；区域之外显示完整的图（在「蒙版区域」里选 A、B 或背景）。">Draw a mask region and the weave only appears inside it; outside shows one whole image (choose A, B or the background in "Mask region").</p>
+      <label><span data-zh="切缝粗细">Slit width (px)</span> <input id="hwSlitW" type="range" min="0.5" max="8" step="0.1" value="1.4"></label>
+      <p class="hint" data-zh="编织只出现在区域里，区域外显示完整的图。">Draw a mask region and the weave only appears inside it; outside shows one whole image (choose A, B or the background in "Mask region").</p>
     </div>
   </details>
 
   <!-- ============ 几何：无 / 变形 / 打乱（格子模式）============ -->
   <details class="grp" id="g-geo" data-modes="grid">
-    <summary data-zh="几何（变形 / 打乱）">Geometry (warp / shuffle)</summary>
+    <summary data-zh="几何">Geometry (warp / shuffle)</summary>
     <div class="gb">
       <div class="tabs geo3">
         <label><input type="radio" name="geo" value="off" checked><span data-zh="关">Off</span></label>
@@ -542,28 +543,28 @@
           <select id="warpPreset">
             <option value="" data-zh="自定义">Custom</option>
             <option value="none" data-zh="无">None</option>
-            <option value="squeeze" data-zh="挤压（行列宽窄变化）">Squeeze (varying widths)</option>
+            <option value="squeeze" data-zh="挤压">Squeeze (varying widths)</option>
             <option value="wave" data-zh="波浪">Wave</option>
             <option value="ripple" data-zh="涟漪">Ripple</option>
           </select>
         </label>
         <label><span data-zh="列宽变化">Column width variation</span> <input id="wColW" type="range" min="0" max="0.8" step="0.01" value="0"></label>
         <label><span data-zh="行高变化">Row height variation</span> <input id="wRowH" type="range" min="0" max="0.8" step="0.01" value="0"></label>
-        <label><span data-zh="变化周期（格）">Variation period (cells)</span> <input id="wPeriod" type="range" min="4" max="40" step="1" value="14"></label>
+        <label><span data-zh="变化周期">Variation period (cells)</span> <input id="wPeriod" type="range" min="4" max="40" step="1" value="14"></label>
         <label><span data-zh="横向波动">Wave horizontal</span> <input id="wWx" type="range" min="0" max="4" step="0.05" value="0"></label>
         <label><span data-zh="纵向波动">Wave vertical</span> <input id="wWy" type="range" min="0" max="4" step="0.05" value="0"></label>
-        <label><span data-zh="波长（格）">Wavelength (cells)</span> <input id="wLen" type="range" min="4" max="60" step="1" value="16"></label>
+        <label><span data-zh="波长">Wavelength (cells)</span> <input id="wLen" type="range" min="4" max="60" step="1" value="16"></label>
       </div>
 
       <div id="geoShuffle" hidden>
-        <div class="subhead"><span data-zh="随机打乱（只作用在 A、B 的图像上，蒙版不会被打乱）">Random shuffle (applied to the A and B images; the mask is never shuffled)</span></div>
+        <div class="subhead"><span data-zh="随机打乱">Random shuffle (applied to the A and B images; the mask is never shuffled)</span></div>
         <label class="check"><input id="shSame" type="checkbox"> <span data-zh="A 和 B 用同一种打乱">A and B use the same shuffle</span></label>
         <label><span data-zh="手动修改作用于">Manual edits apply to</span>
           <select id="shApplyTo"><option value="both" data-zh="A 和 B">A and B</option><option value="A" data-zh="只有 A">A only</option><option value="B" data-zh="只有 B">B only</option></select>
         </label>
         <label><span data-zh="整行滑动的概率">Chance a row slides</span> <input id="shRowP" type="range" min="0" max="1" step="0.01" value="0.3"></label>
         <label><span data-zh="整列滑动的概率">Chance a column slides</span> <input id="shColP" type="range" min="0" max="1" step="0.01" value="0.3"></label>
-        <label><span data-zh="最大滑动距离（格）">Max slide (cells)</span> <input id="shMax" type="range" min="0" max="8" step="0.1" value="2"></label>
+        <label><span data-zh="最大滑动距离">Max slide (cells)</span> <input id="shMax" type="range" min="0" max="8" step="0.1" value="2"></label>
         <label><span data-zh="行 / 列互换的概率">Chance rows / columns swap</span> <input id="shSwapRC" type="range" min="0" max="1" step="0.01" value="0.15"></label>
         <label><span data-zh="单格旋转 / 翻转的概率">Chance a cell rotates / flips</span> <input id="shRot" type="range" min="0" max="1" step="0.01" value="0.15"></label>
         <label><span data-zh="相邻格互换的概率">Chance cells swap with a neighbour</span> <input id="shSwapC" type="range" min="0" max="1" step="0.01" value="0.15"></label>
@@ -573,7 +574,7 @@
         </div>
 
         <div class="subhead"><span data-zh="手动打乱">Manual shuffle</span></div>
-        <p class="hint" data-zh="手动打乱：用画布左边工具栏的「打乱」工具。选好对象（格子 / 整行 / 整列）后，在画布上点选或拖动，画布上方有旋转、翻转按钮。手动修改叠加在随机结果上，重新随机不会丢。">Manual shuffle: use the "Shuffle" tool in the toolbar left of the canvas. Choose a target (cell / row / column) above the canvas, then click or drag on the canvas. Manual edits sit on top of the random result.</p>
+        <p class="hint" data-zh="用左边工具栏的「打乱」。选好对象，在画布上点选或拖动。">Manual shuffle: use the "Shuffle" tool in the toolbar left of the canvas. Choose a target (cell / row / column) above the canvas, then click or drag on the canvas. Manual edits sit on top of the random result.</p>
       </div>
     </div>
   </details>
@@ -582,7 +583,7 @@
   <details class="grp" id="g-region" open>
     <summary data-zh="蒙版区域">Mask region</summary>
     <div class="gb">
-      <p class="hint" data-zh="用画布左边工具栏里的「选择 / 画笔 / 矩形 / 圆形 / 多边形」画出区域。">Draw the region with the Select / Brush / Rect / Ellipse / Polygon tools in the toolbar left of the canvas.</p>
+      <p class="hint" data-zh="用左边工具栏画区域。">Draw the region with the Select / Brush / Rect / Ellipse / Polygon tools in the toolbar left of the canvas.</p>
       <label class="check"><input id="limit" type="checkbox"> <span data-zh="只在区域内使用蒙版 / 编织">Limit the mask / weave to the region</span></label>
       <label><span data-zh="区域之外显示">Outside the region show</span>
         <select id="outside"><option value="B" data-zh="B">B</option><option value="A" data-zh="A">A</option><option value="D" data-zh="背景">Background</option></select>
@@ -643,7 +644,7 @@
         <button id="shClear" type="button" data-zh="清除手动修改">Clear manual edits</button>
       </div>
       <div class="opt" data-tools="pull">
-        <span class="hintline" data-zh="竖着拖 = 拉竖条，横着拖 = 拉横条（只切条时只有一个方向）。">Drag vertically to pull a vertical strip, horizontally for a horizontal strip.</span>
+        <span class="hintline" data-zh="竖着拖 = 拉竖条，横着拖 = 拉横条。">Drag vertically to pull a vertical strip, horizontally for a horizontal strip.</span>
       </div>
       <div class="opt" data-tools="recolor">
         <span class="optlabel" data-zh="给选中的条换色">Color of the selected strips</span>
@@ -651,7 +652,7 @@
         <button id="hwRandColor" type="button" data-zh="随机色">Random</button>
         <button id="hwPalColor" type="button" data-zh="取调色板色">Palette</button>
         <button id="hwClearSel" type="button" data-zh="还原所选">Reset selected</button>
-        <span class="hintline" data-zh="点画布上的条选中（Shift 多选，Alt 选下面那根）。">Click strips on the canvas (Shift = several, Alt = the one underneath).</span>
+        <span class="hintline" data-zh="点画布上的条选中。">Click strips on the canvas (Shift = several, Alt = the one underneath).</span>
       </div>
       <button id="toolDone" type="button" data-zh="✓ 完成">✓ Done</button>
     </div>
@@ -667,7 +668,7 @@
         <button type="button" id="fsAdd" data-zh="在后面追加图片…">Add images after…</button>
         <button type="button" id="fsRev" data-zh="倒序">Reverse</button>
         <span class="fscount" id="fsCount"></span>
-        <span class="fshint" data-zh="点缩略图跳到那一帧；Shift 点 = 选一段，Cmd/Ctrl 点 = 加选，Cmd/Ctrl+A = 全选；删除 / 复制 / 前后移 / 拖动都作用于选中的所有帧。">Click = jump to that frame; Shift-click = select a range, Cmd/Ctrl-click = add one, Cmd/Ctrl+A = all. Delete / duplicate / move / drag act on every selected frame.</span>
+        <span class="fshint" data-zh="Shift 选一段，Cmd 加选，Cmd+A 全选。">Click = jump to that frame; Shift-click = select a range, Cmd/Ctrl-click = add one, Cmd/Ctrl+A = all. Delete / duplicate / move / drag act on every selected frame.</span>
       </div>
       <div id="fsScroll"></div>
       <input id="fsAddIn" type="file" accept="image/*" multiple hidden>
@@ -685,18 +686,18 @@
   </div>
 </main>
 
-<script src="script.js"></script>
-<script src="adjust.js"></script>
-<script src="shuffle.js"></script>
-<script src="handweave.js"></script>
-<script src="colors.js"></script>
-<script src="colorpicker.js"></script>
-<script src="session.js"></script>
-<script src="ui.js"></script>
-<script src="frames.js"></script>
-<script src="keyframes.js"></script>
-<script src="project.js"></script>
-<script src="main.js"></script>
+<script src="script.js?v=12-14-l"></script>
+<script src="adjust.js?v=12-14-l"></script>
+<script src="shuffle.js?v=12-14-l"></script>
+<script src="handweave.js?v=12-14-l"></script>
+<script src="colors.js?v=12-14-l"></script>
+<script src="colorpicker.js?v=12-14-l"></script>
+<script src="session.js?v=12-14-l"></script>
+<script src="ui.js?v=12-14-l"></script>
+<script src="frames.js?v=12-14-l"></script>
+<script src="keyframes.js?v=12-14-l"></script>
+<script src="project.js?v=12-14-l"></script>
+<script src="main.js?v=12-14-l"></script>
 <script>
 // 检查所有脚本文件是不是都加载到了：缺哪个就在左上角的红条里直接告诉你
 window.addEventListener('load', function () {

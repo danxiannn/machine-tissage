@@ -112,8 +112,8 @@ function syncKfUI() {
   $('lyKey').textContent = lkey ? tr("◆ Remove this layer's key here", '◆ 删除这一帧的图层关键帧') : tr("◇ Key this layer's position & scale here", '◇ 在当前帧记录这个图层的位置和缩放');
   $('lyKey').classList.toggle('key', !!lkey);
   const nk = lk ? TR[lyIds(cur)[0]].length : 0;
-  $('lyInfo').textContent = lk ? tr(`Layer ${cur}: ${nk} keyframe(s). Change position / scale on any frame to add one.`, `图层 ${cur}：已有 ${nk} 个关键帧。在任意一帧改位置或缩放，会自动在那一帧新记一个。`)
-                               : tr('Not animated: position / scale are the same on every frame. Click the button on a frame to start.', '没有动：所有帧用同一个位置 / 缩放。在某一帧点上面的按钮就开始分组。');
+  $('lyInfo').textContent = lk ? tr(`Layer ${cur}: ${nk} keyframe(s). Change position / scale on any frame to add one.`, `图层 ${cur}：${nk} 个关键帧。在别的帧改位置或缩放，会自动新记一个。`)
+                               : tr('Not animated: position / scale are the same on every frame. Click the button on a frame to start.', '没有关键帧。所有帧位置和缩放相同。');
   const n = trIds().length;
   $('kfInfo').textContent = n ? tr(`${n} animated parameter(s).`, `现在有 ${n} 个参数在动。`) : tr('Nothing is animated yet.', '还没有参数在动。');
 }
